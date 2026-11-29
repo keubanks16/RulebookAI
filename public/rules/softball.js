@@ -296,6 +296,117 @@ export const ORGS = [
         'A player who isn’t on the roster is out of the game and the tournament.',
       ] },
     ],
+  },  {
+    id: 'tlsb', name: 'Training Legends Softball', short: 'Training Legends', state: 'GA', base: 'Event rules', fallback: 'unknown',
+    note: 'Training Legends runs softball tournaments in Georgia. Its posted softball page only covers pitchers, substitutions and courtesy runners, and doesn’t name a base rule book. Check the event sheet for the time limit, run rule and bats.',
+    src: [{ t: 'Training Legends softball rules', url: 'https://traininglegends.com/rules-training-legends-softball/' }],
+    sections: [
+      { h: 'Lineup and substitutions', rules: [
+        'Bat as many players as you want in pool and bracket games.',
+        'A starter, pitcher included, may leave and come back once, in the same batting spot. A substitute who comes out is done.',
+        'Report every substitution to the plate umpire right away.',
+        'Any rostered player can go in on defense without being reported, except at pitcher and catcher.',
+        'With no substitute left a team can play with eight. The missing ninth spot is an out.',
+        'A courtesy runner is allowed for the pitcher or catcher of record.',
+      ] },
+      { h: 'Pitching', rules: [
+        'A starting pitcher can move to another position and come back to pitch later in the game, as long as it doesn’t break the conference limit.',
+        'A starter pulled before the first batter is out or reaches first can play elsewhere but can’t pitch again.',
+        'A new pitcher gets up to five warm-up pitches or one minute.',
+        'Holding the ball more than five seconds with the batter ready is a dead ball and a ball on the batter.',
+      ] },
+    ],
+  },
+  {
+    id: 'usssaia', name: 'USSSA Iowa', state: 'IA', parent: 'usssa', base: 'USSSA Fastpitch', fallback: 'usssa',
+    note: 'Iowa USSSA posts these addendums for its C division and 8U tournaments on top of the USSSA rule book. Other divisions follow the rule book and the event sheet.',
+    src: [
+      { t: 'Iowa USSSA C rules', url: 'https://iafastpitch.usssa.com/rules/iowa-c-rules/' },
+      { t: 'Iowa USSSA 8U rules', url: 'https://iafastpitch.usssa.com/rules/iowa-8u-rules/' },
+    ],
+    sections: [
+      { h: 'C division', rules: [
+        '70 minutes or 7 innings, from the end of the plate meeting.',
+        'Pool games can end tied. Bracket games go to the international tiebreaker.',
+        'Run rule: 10 after 3 innings, 8 after 4, 6 after 5.',
+        'Five runs per half inning at every age. When time is up the game ends if the trailing team can’t catch up within that limit.',
+        'Roster batting all tournament. Eight can start.',
+        'A batter who leaves hurt or sick is skipped with no out, unless the team drops under nine. An ejected player’s spot is an out.',
+        'Courtesy runner for the pitcher and catcher at any time: the last batter not on base.',
+        'An illegal pitch is a ball on the batter. Runners don’t advance.',
+        'Rain: a pool game counts after 2½ innings with the home team ahead, or 45 minutes.',
+      ] },
+      { h: 'C division 10U', rules: [
+        'Up to four outfielders.',
+        'One base per pitch on a ball that isn’t hit.',
+        'No stealing home. A run scores only on a batted ball, a bases-loaded walk or hit batter, or a ball into dead-ball territory.',
+        'No dropped third strike and no infield fly.',
+      ] },
+      { h: '8U coach pitch', rules: [
+        '60 minutes or 5 innings. Pool games can tie; bracket games use the tiebreaker.',
+        'Run rule: 11 after 3 innings, 6 after 4. Five runs per half inning.',
+        '60-foot bases, coach pitches from 35 feet with a foot on the plate.',
+        'Five pitches or three swinging strikes. A foul on the last pitch keeps the at-bat going. No walks.',
+        'Bunting is allowed, but pulling back and swinging is an out.',
+        'No stealing, and runners can’t leave until the coach releases the ball. No courtesy runners.',
+        'Runners stop once the pitcher has the ball with a foot in the 8-foot circle. A runner more than halfway gets the base.',
+        'Four outfielders allowed, starting in the grass. No infield fly.',
+        'One offensive and one defensive conference an inning.',
+      ] },
+      { h: 'Seeding', rules: [
+        'Winning percentage, most wins, head-to-head, fewest runs allowed per game, run differential (8 a game at most), coin flip.',
+      ] },
+    ],
+  },
+  {
+    id: 'usssail', name: 'USSSA Illinois', state: 'IL', parent: 'usssa', base: 'USSSA Fastpitch', fallback: 'usssa',
+    note: 'These are the rules Illinois USSSA posted for its 2026 State Championship. Other Illinois events post their own time limits, so check the event sheet.',
+    src: [{ t: 'Illinois USSSA State Championship event page', url: 'https://ilfastpitch.usssa.com/event/illinois-state-8u-14u-b-c-4x-points-2/' }],
+    sections: [
+      { h: 'State Championship', rules: [
+        'Straight bracket with a three-game guarantee and no pool games. Seeds come from USSSA points and power ranking.',
+        'Bracket games: 7 innings or 75 minutes, finish the inning. Championship games: 80 minutes.',
+        'Tiebreaker: a runner on second with no outs in the first extra inning, then runners on second and third with no outs every inning after.',
+        'Run rules apply all event. The page doesn’t list the margins, so the USSSA rule book numbers apply.',
+        'The higher seed is home.',
+      ] },
+      { h: 'Runners, bats and conduct', rules: [
+        'Courtesy runner: an unused substitute first. With none, work back up the order from the last completed at-bat, skipping the pitcher, catcher and anyone on base.',
+        'A wrong courtesy runner caught while the ball is live is an out.',
+        'Stepping into the box with an illegal bat ejects the player, and the head coach for that game and the next.',
+        'An ejected coach also sits the next game. A warned fan is a warned coach; an ejected fan puts the coach on the bench.',
+        'Be ready 20 minutes before game time.',
+        'On turf: molded cleats or turf shoes only, and no gum or seeds.',
+      ] },
+    ],
+  },
+  {
+    id: 'usssamo', name: 'USSSA Missouri', state: 'MO', parent: 'usssa', base: 'USSSA Fastpitch', fallback: 'usssa',
+    note: 'These are the rules Missouri USSSA posted for its State tournament (2025 page). Other Missouri events post their own time limits, so check the event sheet.',
+    src: [{ t: 'Missouri USSSA State tournament event page', url: 'https://mofastpitch.usssa.com/event/missouri-state-4x-points-no-gate' }],
+    sections: [
+      { h: 'State tournament', rules: [
+        'Straight bracket with a three-game guarantee and no pool games.',
+        'Bracket games: 7 innings or 75 minutes, finish the inning.',
+        'Tiebreaker: a runner on second with no outs in the first extra inning, then runners on second and third with no outs every inning after.',
+        'Run rules apply all event, tiebreaker innings included. The page doesn’t list the margins, so the USSSA rule book numbers apply.',
+        'The higher seed is home. In the championship, the team from the winners’ bracket is home.',
+        'Weather: a game counts after 2½ innings with the home team ahead, or 45 minutes.',
+      ] },
+      { h: 'Lineup and runners', rules: [
+        'You may bat the whole roster. An injured player’s spot is then an out each time.',
+        'Courtesy runner for the pitcher and catcher every at-bat: a substitute first, then work back up the order to the last eligible batter. Not the same runner for both in a half inning.',
+        'A wrong courtesy runner caught while the ball is live is out, and the head coach is warned.',
+      ] },
+      { h: 'Bats, protests and conduct', rules: [
+        'Bats need the USSSA thumbprint. Blue Ghost and Suncoast Backlash bats aren’t allowed.',
+        'An illegal bat at the plate ejects the player, and the head coach for that game and the next.',
+        'Protest: $100 cash, back only if you win. The head coach takes it to the plate umpire.',
+        'The online roster is the official one. A team with a player who isn’t on it forfeits and is out of the event.',
+        'An ejected coach also sits the next game. A warned fan is a warned coach; an ejected fan puts the coach on the bench.',
+        'No metal cleats on the turf fields.',
+      ] },
+    ],
   },
   // ---------- National ----------
   {

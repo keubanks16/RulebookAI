@@ -882,6 +882,62 @@ export const ORGS = [
     ],
   },
   {
+    id: 'wvst', name: 'West Virginia State Tournaments', short: 'WV State Tournaments', state: 'WV', base: 'NFHS', fallback: 'nfhs',
+    note: 'West Virginia State Tournaments plays NFHS rules with the changes below. The posted sheet is from 2024, so check the event page for anything newer.',
+    src: [{ t: 'West Virginia State Tournaments rules (PDF, 2024)', url: 'https://www.visitmountaineercountry.com/wp-content/uploads/2024/02/WV-State-Tournaments-Rules-2.pdf' }],
+    sections: [
+      { h: 'Game length and time', rules: [
+        '8U: 1:30, 6 innings. 9U–12U: 1:45, 6 innings. 13U: 1:50, 7 innings. 14U–18U: 2:00, 7 innings. The clock starts on the first pitch.',
+        'No new inning after the limit; an inning already started is finished. If an inning ends with 10 minutes or less left, the game is over.',
+        'Championship games have no time limit.',
+        'Run rule: 12 after 3 innings, 10 after 4, 8 after 5 at 8U–12U. 15 after 3, 12 after 4, 10 after 5, 8 after 6 at 13U and up.',
+        'Age is as of May 1.',
+      ] },
+      { h: 'Ties', rules: [
+        'Pool games end tied when time runs out.',
+        'Bracket games: play one extra inning after time, then the Texas Shootout: the last three batters load the bases, one out, and every batter starts 2–2.',
+      ] },
+      { h: 'Pitching', rules: [
+        'Innings per pitcher over four games: 6 at 9U–12U, 7 at 13U, 8 at 14U. 15U and up are unlimited.',
+        'One more inning for each game after the fourth. One pitch counts as an inning.',
+        'A pitcher taken off the mound can’t pitch again that game. A second trip in an inning removes him.',
+        'A player on two age groups is limited by his real age.',
+        'Over the limit and caught during the game: the pitcher comes out, runners move up a base and the coach is removed. After the game the result stands.',
+        'Balks get no warning. A coach can call an intentional walk with no pitches.',
+      ] },
+      { h: 'Lineup and runners', rules: [
+        'Bat 9, the whole roster, or anything between, with an EH or DH. The number can’t change during the game.',
+        'Unlimited defensive substitutions. Fielders don’t have to be in the batting order.',
+        'Nine to start; a team can finish with fewer. A spot nobody can fill is an out.',
+        'Courtesy runner for the pitcher and catcher with any number of outs. Use a bench player, or the last out.',
+      ] },
+      { h: 'By age', rules: [
+        '8U–10U: 46/60, no leadoffs, no dropped third strike.',
+        '11U–12U: 50/70 preferred. Leadoffs at 70-foot bases, none at 60. Dropped third strike is on either way.',
+        '13U: 54/80. 14U and up: 60’6”/90. Leadoffs and steals allowed.',
+        'No fake bunt and swing at 12U and under.',
+        'Head-first slides are allowed. Runners must avoid contact and slide straight into the bag on a double play.',
+      ] },
+      { h: '8U coach pitch', rules: [
+        'Coach pitches from 38 feet. Six pitches or three strikes; a foul on the sixth keeps the at-bat going.',
+        'No bunts and no infield fly. Ten defenders.',
+        'Six runs an inning, unlimited in the sixth.',
+        'The catcher always gets a courtesy runner: the last out.',
+      ] },
+      { h: 'Bats and cleats', rules: [
+        '8U–12U: 1.15 BPF or USABat stamp. At a 46-foot mound, 11U–12U barrels can’t be over 2⅝”.',
+        '13U: -8 at most, with the USSSA 1.15 mark. 14U and up: -5 at most, with the USSSA 1.15 mark.',
+        'The division you’re playing in sets the bat rule. An illegal bat caught in the game is an out; a second game with one removes the manager.',
+        'No metal spikes on turf.',
+      ] },
+      { h: 'Seeding, protests and conduct', rules: [
+        'Seeding: head-to-head (two teams only), fewest runs allowed, run differential (7 a game at most), coin flip.',
+        'Protest: $100 cash before the next pitch, rule interpretations only. Refunded if you win. An age challenge counts as a protest.',
+        'No warnings for unsportsmanlike conduct. An ejected person leaves the grounds; two ejections and you’re out for the tournament.',
+      ] },
+    ],
+  },
+  {
     id: 'smart', name: 'Pitch Smart', base: 'MLB and USA Baseball guidelines', fallback: 'none',
     note: 'Pitch Smart is a pitch-count guideline many tournaments and leagues adopt.',
     src: [{ t: 'Pitch Smart guidelines', url: 'https://www.mlb.com/pitch-smart/pitching-guidelines' }],
