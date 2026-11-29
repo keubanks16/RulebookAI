@@ -991,6 +991,83 @@ export const ORGS = [
     ],
   },
   {
+    id: 'hcyp', name: 'HCYP Tournaments (Howard County)', short: 'HCYP', state: 'MD', base: 'MLB rules', fallback: 'obr',
+    note: 'Howard County Youth Program runs tournaments in Ellicott City, Maryland on MLB rules with the changes below (2026 sheet). No pitch clock or shift rule. It’s one host’s sheet, not a statewide rule set.',
+    src: [{ t: 'HCYP tournament rules (PDF, 2026)', url: 'https://hcyp.teamsnapsites.com/wp-content/uploads/sites/2306/2025/10/HCYP-Tournament-Rules_2026.pdf' }],
+    sections: [
+      { h: 'Game length and time', rules: [
+        '8U–12U play 6 innings; 13U and up play 7.',
+        'No new inning after 1:45 at 8U–12U, 1:50 at 13U and up. Championship bracket games have no time limit.',
+        'Run rule: 15 after 3 innings, 10 after 4, 8 after 5.',
+        '8U: five runs an inning in innings 1–5, then unlimited. No inning limit from 9U up.',
+        'Pool games can end tied. Elimination games use the tiebreaker: last batter out on second, no outs.',
+        'A complete game is 3 innings at 8U–12U and 4 at 13U and up.',
+      ] },
+      { h: 'By age', rules: [
+        '8U: 40-foot mound, 60-foot bases. No leads, no stealing, no dropped third strike, no balks, no infield fly.',
+        '9U–10U: 46/60. No leads; steal after the pitch crosses the plate, home included. No dropped third strike, no balks, no infield fly.',
+        '11U–12U: 50/70. Leads and steals. Dropped third strike and infield fly are on. Balks get one warning per pitcher.',
+        '13U and up: 60’6”/90. Balks with no warning.',
+        'Head-first slides only going back to a base at 12U and under.',
+      ] },
+      { h: 'Pitching', rules: [
+        'No pitch count limits; coaches are asked to follow Pitch Smart.',
+        'A pitcher taken off the mound can’t pitch again that game.',
+      ] },
+      { h: 'Lineup and runners', rules: [
+        'Bat 9, the whole roster, or anything between. The number stays the same all game.',
+        'Free defensive substitution. Fielders don’t have to be in the batting order.',
+        'Nine to start, eight to keep playing. The empty spot is an out unless it came from an injury.',
+        'A substitute and the starter he replaced share that lineup spot.',
+        'Courtesy runner for the pitcher or catcher at any time: a bench player, or the last batter out when batting the roster.',
+      ] },
+      { h: 'Bats and cleats', rules: [
+        '8U–13U: USA or USSSA bats, or wood. 13U may also use BBCOR.',
+        '14U and up: wood or BBCOR only.',
+        'Rubber cleats only at 12U and under.',
+      ] },
+      { h: 'Seeding and conduct', rules: [
+        'Seeding: record, head-to-head (two teams only), fewest runs allowed, most runs scored, fewest allowed in one game, coin toss.',
+        'No protests. A coach may ask the umpire to explain a rule.',
+        'An ejected coach or fan leaves the park for the rest of the tournament. An ejected player misses the rest of that game and the next.',
+      ] },
+    ],
+  },
+  {
+    id: 'bcb', name: 'Buffalo City Bash (Cal Ripken)', short: 'Buffalo City Bash', state: 'ND', base: 'Cal Ripken rules', fallback: 'obr',
+    note: 'A Cal Ripken tournament in Jamestown, North Dakota (2026 sheet). Most North Dakota youth tournaments play Cal Ripken / Babe Ruth rules like this one, but it’s one event’s sheet, not a statewide rule set.',
+    src: [{ t: 'Buffalo City Bash tournament information (PDF, 2026)', url: 'https://baseball.exposureevents.com/assets/files/513821.pdf' }],
+    sections: [
+      { h: 'Game length and time', rules: [
+        '6 innings. No new inning after 1:45, timed from the end of the plate meeting.',
+        'Run rule: 15 after 3 innings, 10 after 4.',
+        'Pool games can end tied at the time limit.',
+        'Extra innings: the last batter to finish an at-bat starts on second.',
+      ] },
+      { h: 'Pitch counts', rules: [
+        'Daily max: 50 at 7–8, 75 at 9–10, 85 at 11–12.',
+        '9–12: 1–40 pitches no rest, 41–65 one day, 66+ two days.',
+        '7–8: 1–20 no rest, 21–35 one day, 36+ two days.',
+        'Counts are on the honor system; staff can ask for the records.',
+      ] },
+      { h: 'By age', rules: [
+        '9/10U: 60-foot rules. Runners can lead and steal but can’t leave until the ball reaches the plate.',
+        '11/12U: 70-foot rules with leading off and stealing.',
+        'Balks at 11/12U only, at the umpire’s discretion, usually with a warning first at 11U.',
+      ] },
+      { h: 'Lineup and bats', rules: [
+        'Bat 9 or bat 10 with re-entry, or bat everyone with free substitution if declared before the game.',
+        'An injured player’s spot is skipped. An ejected player’s spot is an out.',
+        'USA Baseball stamp only. USSSA bats aren’t allowed.',
+      ] },
+      { h: 'Seeding and conduct', rules: [
+        'Tiebreakers: head-to-head, fewest runs allowed, run differential (8 a game at most), most runs scored, coin flip.',
+        'No protests.',
+        'An ejected player or coach sits the next game. An ejected parent leaves for the day.',
+      ] },
+    ],
+  },
+  {
     id: 'smart', name: 'Pitch Smart', base: 'MLB and USA Baseball guidelines', fallback: 'none',
     note: 'Pitch Smart is a pitch-count guideline many tournaments and leagues adopt.',
     src: [{ t: 'Pitch Smart guidelines', url: 'https://www.mlb.com/pitch-smart/pitching-guidelines' }],
