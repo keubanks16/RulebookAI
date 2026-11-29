@@ -1,7 +1,7 @@
 import assert from 'node:assert';
 import worker, { repair, stripeSigned } from '../src/worker.js';
 import { ENGINES } from '../src/sports/index.js';
-import { SPORTS, ASK } from '../public/sports.js';
+import { SPORTS, ASK, STATES } from '../public/sports.js';
 import { createHmac } from 'node:crypto';
 
 // prompts build for every org / age
@@ -12,6 +12,32 @@ for (const org of ASK.baseball.orgs) for (const age of ['', ...ASK.baseball.ages
   assert(p.includes('<situation>') && p.length < 40000, org + age);
   assert(!p.includes('undefined'), 'undefined in prompt ' + org + age);
 }
+// softball: every org builds, uses softball books only, and state entries carry their parent's rules
+const sb = ENGINES.softball, sbLib = await import('../public/rules/softball.js');
+assert(SPORTS.find((x) => x.id === 'softball').live);
+for (const org of ASK.softball.orgs) for (const age of ['', ...ASK.softball.ages]) {
+  const c = sb.clean({ org, age, pitch: 'coach' });
+  const p = sb.buildPrompt(c, 'Runner on first leaves before the pitch is released.', 'Out');
+  assert(p.includes('<situation>') && p.length < 40000, org + age);
+  assert(!p.includes('undefined') && !p.includes('[object'), 'bad prompt ' + org + age);
+  assert(!/Official Baseball Rules|\bOBR\b|balk is/i.test(p), 'baseball book in softball prompt ' + org);
+  assert(p.includes('NFHS softball rules'), org);
+}
+for (const o of sbLib.ORGS) {
+  assert(ASK.softball.orgs.includes(o.id), 'softball org not on the Ask list: ' + o.id);
+  if (o.parent) assert(sbLib.ORGS.some((x) => x.id === o.parent), 'missing parent for ' + o.id);
+  if (o.state) assert(STATES.some((x) => x.id === o.state), 'unknown state on ' + o.id);
+  assert(o.sections.length && o.sections.every((x) => x.h && x.rules.length), o.id);
+}
+assert.deepEqual(sbLib.ORGS.filter((o) => o.state === 'TX').map((o) => o.id), ['tctx', 'txglory', 'afinvite', 'igam', 'usssatx']);
+assert(sb.buildPrompt(sb.clean({ org: 'txglory', age: '16U' }), 'A play happened here.', '').includes('USSSA Fastpitch rules (Texas Glory Shootout plays under these)'));
+assert(sb.buildPrompt(sb.clean({ org: 'tctx', age: '16U' }), 'A play happened here.', '').includes('Triple Crown Fastpitch rules'));
+assert.equal(sb.division(sb.clean({ org: 'usssa', age: '8U', pitch: 'coach' })), '8U, coach pitch division');
+assert.equal(sb.division(sb.clean({ org: 'usssa', age: '16U', pitch: 'coach' })), '16U');
+assert.equal(sb.clean({ org: 'tl', age: '9U' }).org, 'other'); // a baseball org is not a softball org
+assert.equal(sb.orgName('alliance'), 'Alliance Fastpitch');
+const bbLib = await import('../public/rules/baseball.js');
+assert.deepEqual(bbLib.ORGS.filter((o) => o.state === 'GA').map((o) => o.id), ['tl', 'sga']);
 assert.equal(e.clean({ org: 'x', age: '14U', pitch: 'coach' }).pitch, '');
 assert.equal(e.division(e.clean({ org: 'tl', age: '8U', pitch: 'coach' })), '8U, coach pitch division');
 assert.equal(e.division(e.clean({ org: 'tl', age: '9U', pitch: 'coach' })), '9U, kid pitch division');
@@ -134,6 +160,35 @@ await call('suggestions/' + got[0].id, { method: 'DELETE', token: owner });
 assert.equal((await call('suggestions', { token: owner })).d.suggestions.length, 0);
 for (let i = 0; i < 5; i++) assert.equal((await sug({ name: 'T' + i + ' tournaments', link: 'a.example' }, again)).status, 200);
 assert.equal((await sug({ name: 'One too many', link: 'a.example' }, again)).status, 429);
+
+// ----- Suggestions / Need help -----
+const hp = (b, t) => call('help', { body: b, token: t });
+assert.equal((await hp({ kind: 'help', text: 'I cannot sign in on my phone' })).status, 401);
+assert.equal((await hp({ kind: 'help', text: 'short' }, again)).status, 400);
+assert.equal((await hp({ kind: 'help', text: 'I cannot find my saved rulings anywhere.' }, again)).status, 200);
+assert.equal((await hp({ kind: 'weird', text: 'Please add football rules next season.' }, again)).status, 200);
+const inbox = (await call('suggestions', { token: owner })).d.suggestions;
+assert.deepEqual(inbox.filter((x) => x.kind).map((x) => x.kind).sort(), ['help', 'suggestion']);
+assert.equal(inbox.find((x) => x.kind === 'help').notes, 'I cannot find my saved rulings anywhere.');
+assert.equal(inbox.find((x) => x.kind === 'help').email, 'coach@example.com');
+assert.equal(inbox.filter((x) => !x.kind).length, 5); // rule suggestions still listed, and counted on their own
+for (let i = 0; i < 3; i++) assert.equal((await hp({ kind: 'suggestion', text: 'Another idea number ' + i + ' for you' }, again)).status, 200);
+assert.equal((await hp({ kind: 'suggestion', text: 'One more than the daily limit' }, again)).status, 429);
+// the owner is emailed when mail is set up
+let helpMail = null;
+globalThis.fetch = async (u, o) => { if (String(u).includes('resend')) { helpMail = JSON.parse(o.body); return new Response('{}'); } throw new Error('unexpected'); };
+env.ADMIN_EMAILS = 'boss@example.com';
+assert.equal((await hp({ kind: 'help', text: 'The app froze when I asked a question.' }, owner)).status, 200);
+assert.deepEqual(helpMail.to, ['boss@example.com']); assert(helpMail.text.includes('\n\nThe app froze')); assert.equal(helpMail.reply_to, 'other@example.com');
+delete env.ADMIN_EMAILS;
+const mineId = (await call('suggestions', { token: owner })).d.suggestions.find((x) => x.email === 'other@example.com').id;
+await call('suggestions/' + mineId, { method: 'DELETE', token: owner });
+// a softball ruling is saved as softball with its tournament's name
+sql.prepare("UPDATE users SET sub_status='active' WHERE email='other@example.com'").run();
+globalThis.fetch = async (u, o) => { if (String(u).includes('anthropic')) { const b = JSON.parse(o.body); assert(b.messages[0].content.includes('This is SOFTBALL')); return new Response(JSON.stringify({ content: [{ type: 'text', text: '{"ruling":"No pitch, runner is out.","confidence":"high","umpireCall":"","explanation":"e","rules":[],"questions":[]}' }], stop_reason: 'end_turn' })); } throw new Error('unexpected fetch ' + u); };
+const sbAsk = await call('ask', { body: { sport: 'softball', org: 'afinvite', age: '16U', q: 'Runner on first left before the pitcher released the ball.' }, token: owner });
+assert.equal(sbAsk.status, 200); assert.equal(sbAsk.d.ruling.sport, 'softball'); assert.equal(sbAsk.d.ruling.division, '16U');
+assert.equal((await call('rulings', { token: owner })).d.rulings[0].orgName, 'American Freedom Invite');
 
 // ----- the iPhone app: cross-origin access and Apple purchases -----
 const pre = await worker.fetch(new Request('https://x.test/api/ask', { method: 'OPTIONS', headers: { origin: 'capacitor://localhost' } }), env);

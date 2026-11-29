@@ -9,7 +9,7 @@ export const NFHS_LINK = { t: 'NFHS Baseball Rules Book (buy or read the officia
 
 export const ORGS = [
   {
-    id: 'tl', name: 'Training Legends', base: 'NFHS', fallback: 'nfhs',
+    id: 'tl', name: 'Training Legends', state: 'GA', base: 'NFHS', fallback: 'nfhs',
     note: 'Georgia-based. Plays NFHS rules with Training Legends changes. Anything their rules sheet doesn’t cover goes by the NFHS book. Each event posts a clipboard rules sheet; it wins over anything here.',
     src: [{ t: 'Travel tournament rules', url: 'https://traininglegends.com/?p=4267' }, { t: 'Rules page (bats, coach pitch, safety)', url: 'https://traininglegends.com/rules-page/' }, { t: 'Pitching policy', url: 'https://traininglegends.com/pitching-policy/' }, { t: 'All Star tournament rules', url: 'https://traininglegends.com/rules-all-star-tournaments/' }],
     sections: [
@@ -195,7 +195,7 @@ export const ORGS = [
     ],
   },
   {
-    id: 'sga', name: 'SGA Tournaments', base: 'Event rules', fallback: 'unknown',
+    id: 'sga', name: 'SGA Tournaments', state: 'GA', base: 'Event rules', fallback: 'unknown',
     note: 'South Georgia tournaments. SGA posts its own rules and policies but doesn’t name the rule book it falls back on, so ask the onsite director which book covers anything not listed. The onsite director has the final say.',
     src: [{ t: 'SGA rules and policies', url: 'https://www.sgatournaments.com/rules-and-policies.html' }],
     sections: [

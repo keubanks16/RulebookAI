@@ -53,6 +53,10 @@ input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible
 .chip[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
 .chip[disabled] { opacity: .5; }
 .chip small { font-weight: 500; opacity: .8; }
+.chips.wrap { flex-wrap: wrap; overflow: visible; padding-bottom: 0; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
+.seg button { font: inherit; font-weight: 700; font-size: 14px; border: 0; border-radius: 9px; background: none; color: var(--ink); min-height: 44px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--navy); color: #fff; }
 .tag { display: inline-block; font-size: 12.5px; font-weight: 700; border-radius: 999px; padding: 3px 10px; background: var(--field); border: 1px solid var(--line); }
 .tag.bad { color: var(--bad); border-color: currentColor; } .tag.ok { color: var(--ok); border-color: currentColor; }
 .lbl { display: block; font-size: 12px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
@@ -83,7 +87,7 @@ a { color: inherit; }
 <div id="sheet"></div>
 
 <script type="module">
-import { SPORTS, ASK } from './sports.js';
+import { SPORTS, ASK, STATES } from './sports.js';
 import { SUPPORT_EMAIL, API_URL } from './config.js';
 
 // Running inside the iPhone app (Capacitor) instead of a browser.
@@ -103,7 +107,7 @@ const store = {
 
 // ---------- State ----------
 const S = {
-  tab: 'ask', sport: 'baseball', lib: null, libErr: false,
+  tab: 'ask', sport: SPORTS.some((x) => x.live && x.id === store.get('sport', '')) ? store.get('sport', '') : 'baseball', state: store.get('state', ''), lib: null, libErr: false,
   cfg: { free: 3, billing: false, reset: false, apple: false, month: 'Monthly', year: '' },
   iap: { loaded: false, loading: false, token: '', ids: {}, prices: {}, busy: '' }, suggestions: null,
   auth: store.get('auth', null), me: null,
@@ -137,11 +141,37 @@ async function loadRulings() { if (!S.auth) return; try { S.rulings = (await api
 async function loadLib() {
   if (S.lib) return;
   try { S.lib = await import(cfgAsk().rules); S.libErr = false; } catch (e) { S.libErr = true; }
+  fixPicks();
   render();
+}
+
+// ---------- Rules by state ----------
+// A rules entry with a state shows under that state; entries without one are national.
+const orgOf = (id) => (S.lib && S.lib.ORGS.find((x) => x.id === id)) || null;
+const stateOf = (id) => { const o = orgOf(id); return (o && o.state) || ''; };
+const inState = (id) => !S.state || !stateOf(id) || stateOf(id) === S.state;
+const statesHere = () => { if (!S.lib) return []; const have = new Set(S.lib.ORGS.map((o) => o.state).filter(Boolean)); return STATES.filter((x) => have.has(x.id)); };
+const stateName = (id) => (STATES.find((x) => x.id === id) || {}).name || id;
+const libIds = () => (S.lib ? S.lib.ORGS.map((o) => o.id).concat(['nfhs'], S.lib.OBR ? ['obr'] : []) : []);
+// Keeps the picked sport's tournament, age and state valid after a sport or state change.
+function fixPicks() {
+  const c = cfgAsk(), f = S.form;
+  if (S.lib && S.state && !statesHere().some((x) => x.id === S.state)) { S.state = ''; store.set('state', ''); }
+  const orgs = S.lib ? c.orgs.filter(inState) : c.orgs;
+  if (!orgs.includes(f.org)) f.org = orgs.includes('usssa') && !S.state ? 'usssa' : orgs[0];
+  if (!c.ages.includes(f.age)) f.age = '';
+  if (!c.pitchAges.includes(f.age)) f.pitch = '';
+  const ids = libIds().filter(inState);
+  if (ids.length && !ids.includes(S.libOrg)) S.libOrg = ids.includes('usssa') && !S.state ? 'usssa' : ids[0];
+}
+function stateSelect() {
+  const list = statesHere(); if (!list.length) return '';
+  return `<label class="f">State<select data-state="1"><option value="">All states</option>${list.map((x) => `<option value="${x.id}" ${S.state === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>`;
 }
 
 // ---------- Views ----------
 const orgLabel = (id) => { const o = S.lib && S.lib.ORGS.find((x) => x.id === id); return (o && o.name) || (cfgAsk().orgNames || {})[id] || id.toUpperCase(); };
+const rulingOrg = (x) => x.orgName || orgLabel(x.org);
 function badge() {
   const m = S.me;
   $('#badge').innerHTML = !S.auth ? '<button class="pill" data-act="signIn">Sign in</button>'
@@ -156,7 +186,7 @@ function rulingCard(x) {
   const ump = { right: 'Umpire’s call looks right', wrong: 'Umpire’s call looks wrong', judgment: 'Judgment call' }[a.umpireCall] || '';
   const when = new Date(x.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   return `<section class="card stack">
-    <div class="small muted">${esc([orgLabel(x.org), x.division, when].filter(Boolean).join(' · '))}</div>
+    <div class="small muted">${esc([rulingOrg(x), x.division, when].filter(Boolean).join(' · '))}</div>
     <div><span class="lbl">What happened</span><div class="q">${esc(x.q)}</div>${x.call ? `<div class="small" style="margin-top:4px"><b>Umpire ruled:</b> ${esc(x.call)}</div>` : ''}</div>
     <div class="ruling"><span class="lbl">Ruling</span><b>${esc(a.ruling || '')}</b><div class="row" style="margin-top:8px">${conf ? `<span class="tag">${conf}</span>` : ''}${ump ? `<span class="tag ${a.umpireCall === 'wrong' ? 'bad' : a.umpireCall === 'right' ? 'ok' : ''}">${ump}</span>` : ''}</div></div>
     ${a.explanation ? `<div><span class="lbl">Why</span>${esc(a.explanation)}</div>` : ''}
@@ -198,6 +228,13 @@ function buyButtons(lead) {
 function limitCard() {
   return `<section class="card stack"><div><b>You’ve used your ${S.cfg.free} free rulings.</b><div class="small muted">Subscribe for unlimited rulings. The rules library stays free.</div></div>${buyButtons('Subscribe')}</section>`;
 }
+function orgOptions(c, f) {
+  const opt = (o) => `<option value="${o}" ${f.org === o ? 'selected' : ''}>${esc(orgLabel(o))}</option>`;
+  const orgs = c.orgs.filter(inState);
+  if (!S.state) return orgs.map(opt).join('');
+  const mine = orgs.filter((o) => stateOf(o) === S.state), rest = orgs.filter((o) => stateOf(o) !== S.state);
+  return `<optgroup label="${esc(stateName(S.state))} tournaments">${mine.map(opt).join('')}</optgroup><optgroup label="National rule books">${rest.map(opt).join('')}</optgroup>`;
+}
 function viewAsk() {
   const f = S.form, c = cfgAsk();
   if (S.fresh) return `<h2>The ruling</h2><p class="sub">Saved to your rulings.</p>${rulingCard(S.fresh)}<div style="height:12px"></div><button class="btn block" data-act="again">Ask about another play</button>`;
@@ -207,7 +244,8 @@ function viewAsk() {
   <div class="stack">${sportChips()}
   ${out ? limitCard() : ''}
   <section class="card stack">
-    <label class="f">Tournament or rule book<select data-bind="org">${c.orgs.map((o) => `<option value="${o}" ${f.org === o ? 'selected' : ''}>${esc(orgLabel(o))}</option>`).join('')}</select></label>
+    ${stateSelect()}
+    <label class="f">Tournament or rule book<select data-bind="org">${orgOptions(c, f)}</select></label>
     <div class="two"><label class="f">Age group<select data-bind="age"><option value="">Pick one</option>${c.ages.map((a) => `<option ${f.age === a ? 'selected' : ''}>${a}</option>`).join('')}</select></label>
     ${showPitch ? `<label class="f">Pitching<select data-bind="pitch"><option value="">Pick one</option><option value="coach" ${f.pitch === 'coach' ? 'selected' : ''}>Coach pitch</option><option value="kid" ${f.pitch === 'kid' ? 'selected' : ''}>Kid pitch</option></select></label>` : '<div></div>'}</div>
     <label class="f">The play<textarea data-bind="q" maxlength="2000" placeholder="${esc(c.placeholder)}">${esc(f.q)}</textarea></label>
@@ -223,7 +261,7 @@ function viewRulings() {
   const open = S.openId && S.rulings.find((r) => r.id === S.openId);
   if (open) return `<button class="btn sm ghost" data-act="back">‹ All rulings</button><div style="height:8px"></div>${rulingCard(open)}`;
   if (!S.rulings.length) return `<h2>Your rulings</h2><section class="card stack"><div>No rulings yet.</div><button class="btn primary" data-act="tab" data-v="ask">Ask about a play</button></section>`;
-  return `<h2>Your rulings</h2><p class="sub">Tap one to see the full ruling.</p><div class="stack">${S.rulings.map((x) => `<button class="card rowcard" data-act="open" data-id="${esc(x.id)}"><span class="small muted">${esc([orgLabel(x.org), x.division, new Date(x.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })].filter(Boolean).join(' · '))}</span><span class="q">${esc(x.q.slice(0, 140))}${x.q.length > 140 ? '…' : ''}</span><span class="small"><b>Ruling:</b> ${esc((x.answer || {}).ruling || '')}</span></button>`).join('')}</div>`;
+  return `<h2>Your rulings</h2><p class="sub">Tap one to see the full ruling.</p><div class="stack">${S.rulings.map((x) => `<button class="card rowcard" data-act="open" data-id="${esc(x.id)}"><span class="small muted">${esc([rulingOrg(x), x.division, new Date(x.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })].filter(Boolean).join(' · '))}</span><span class="q">${esc(x.q.slice(0, 140))}${x.q.length > 140 ? '…' : ''}</span><span class="small"><b>Ruling:</b> ${esc((x.answer || {}).ruling || '')}</span></button>`).join('')}</div>`;
 }
 function libResults(org, q) {
   const m = S.lib; if (!m) return '';
@@ -238,30 +276,43 @@ function libResults(org, q) {
   const srcs = (list) => list.length ? `<div class="small src">${list.map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.t)} ↗</a>`).join('')}</div>` : '';
   const none = (name) => `<p class="muted">Nothing in ${esc(name)} matches “${esc(q)}”.</p>`;
   if (org === 'obr') return `<div class="small muted">MLB’s Official Baseball Rules (OBR) are what USSSA builds on. This is a short list of where they differ from the NFHS book; the full OBR is linked.</div>${srcs([m.OBR_LINK])}${block(m.OBR) || none('the MLB rules list')}`;
-  if (org === 'nfhs') return `<div class="small muted">National Federation of State High School Associations rules, in plain words. Most tournaments use these for anything their own rules don’t cover.</div>${srcs([m.NFHS_LINK])}${block(m.NFHS) || none('the NFHS summaries')}`;
+  if (org === 'nfhs') return `<div class="small muted">National Federation of State High School Associations ${S.sport === 'softball' ? 'softball ' : ''}rules, in plain words. Most tournaments use these for anything their own rules don’t cover.</div>${srcs([m.NFHS_LINK])}${block(m.NFHS) || none('the NFHS summaries')}`;
   const o = m.ORGS.find((x) => x.id === org) || m.ORGS[0];
-  const body = block(o.sections);
+  let body = block(o.sections);
+  // An event that plays under another entry's rules (say a USSSA event) shows those rules with it.
+  const parent = o.parent ? m.ORGS.find((x) => x.id === o.parent) : null;
+  if (parent) { const pb = block(parent.sections); if (pb) body += `<h3 style="margin:6px 0 0">${esc(parent.name)} rules (${esc(o.short || o.name)} plays under these)</h3>${pb}`; }
   let more = '';
+  const book = m.ORGS.find((x) => x.id === 'usssa');
   if (terms.length && o.fallback === 'nfhs') { const n = block(m.NFHS); if (n) more = `<h3 style="margin:6px 0 0">From the NFHS rules (${esc(o.name)} falls back on these)</h3>${n}`; }
   else if (terms.length && o.fallback === 'obr') { const n = block(m.OBR); if (n) more = `<h3 style="margin:6px 0 0">From MLB’s rules (${esc(o.name)} falls back on these, not NFHS)</h3>${n}`; }
-  const fbText = o.fallback === 'nfhs' ? 'Falls back on the NFHS book.' : o.fallback === 'obr' ? 'Falls back on MLB’s Official Baseball Rules, not NFHS.' : o.fallback === 'unknown' ? 'Which book it falls back on varies by event.' : '';
+  else if (terms.length && o.fallback === 'usssa' && book && book !== o && book !== parent) { const n = block(book.sections); if (n) more = `<h3 style="margin:6px 0 0">From the USSSA Fastpitch rules (${esc(o.name)} falls back on these)</h3>${n}`; }
+  const fbText = o.fallback === 'nfhs' ? 'Falls back on the NFHS book.' : o.fallback === 'obr' ? 'Falls back on MLB’s Official Baseball Rules, not NFHS.' : o.fallback === 'usssa' ? (o.id === 'usssa' ? '' : 'Falls back on the USSSA Fastpitch rule book.') : o.fallback === 'unknown' ? 'Which book it falls back on varies by event.' : '';
   return `<div class="small muted">${esc(o.note || '')}${fbText ? ' <b>' + fbText + '</b>' : ''}</div>${srcs(o.src || [])}${body || (more ? '' : none(o.name + '’s rules'))}${more}`;
 }
 function viewLibrary() {
   if (S.libErr) return '<h2>Rules library</h2><section class="card stack"><div>The rules didn’t load.</div><button class="btn" data-act="retryLib">Try again</button></section>';
   if (!S.lib) return '<h2>Rules library</h2><p class="muted">Loading…</p>';
-  const ids = S.lib.ORGS.map((o) => o.id).concat(['nfhs', 'obr']);
-  const name = (id) => id === 'nfhs' ? 'NFHS' : id === 'obr' ? 'MLB (OBR)' : orgLabel(id);
+  const ids = libIds().filter(inState);
+  const name = (id) => id === 'nfhs' ? (S.sport === 'softball' ? 'NFHS Softball' : 'NFHS') : id === 'obr' ? 'MLB (OBR)' : (orgOf(id) || {}).short || orgLabel(id);
+  const chip = (id) => `<button class="chip" data-act="libOrg" data-v="${id}" aria-pressed="${S.libOrg === id}">${esc(name(id))}</button>`;
+  const mine = ids.filter((id) => S.state && stateOf(id) === S.state), rest = ids.filter((id) => !mine.includes(id));
+  const chips = S.state
+    ? `<div><span class="lbl">${esc(stateName(S.state))} tournaments</span><div class="chips wrap" role="group" aria-label="${esc(stateName(S.state))} tournaments">${mine.map(chip).join('')}</div></div>
+  <div><span class="lbl">National rule books</span><div class="chips wrap" role="group" aria-label="National rule books">${rest.map(chip).join('')}</div></div>`
+    : `<div class="chips" role="group" aria-label="Rule book">${ids.map(chip).join('')}</div>`;
   return `<h2>Rules library</h2><p class="sub">Plain-language summaries, free to browse. Updated ${esc(S.lib.UPDATED || '')}.</p>
   <div class="stack">${sportChips()}
-  <div class="chips" role="group" aria-label="Rule book">${ids.map((id) => `<button class="chip" data-act="libOrg" data-v="${id}" aria-pressed="${S.libOrg === id}">${esc(name(id))}</button>`).join('')}</div>
-  <input type="search" id="libq" placeholder="Search these rules (try “time limit” or “balk”)" value="${esc(S.libQ)}" aria-label="Search the rules">
+  ${statesHere().length ? `<section class="card stack" style="gap:6px">${stateSelect()}<div class="small muted">Pick a state to see its tournaments. National rule books always show.</div></section>` : ''}
+  ${chips}
+  <input type="search" id="libq" placeholder="Search these rules (try “time limit” or “${S.sport === 'softball' ? 'run rule' : 'balk'}”)" value="${esc(S.libQ)}" aria-label="Search the rules">
   <div class="stack" id="libres">${libResults(S.libOrg, S.libQ)}</div>
   <section class="card row" style="justify-content:space-between"><div style="flex:1;min-width:180px"><b>Don’t see your tournament?</b><div class="small muted">Send us its rules and we’ll look at adding them.</div></div><button class="btn sm dark" data-act="suggest">Suggest rules</button></section>
   <p class="small muted">These are summaries written for coaches, not the official text. The rules sheet at your event wins.</p></div>`;
 }
+const helpCard = () => `<section class="card stack"><div><b>Suggestions &amp; help</b><div class="small muted">Got an idea, or stuck on something? Send it straight to the developer.</div></div><div class="row"><button class="btn sm dark" data-act="help" data-kind="suggestion">Send a suggestion</button><button class="btn sm" data-act="help" data-kind="help">I need help</button></div></section>`;
 function viewAccount() {
-  if (!S.auth) return `<h2>Account</h2><p class="sub">Sign in to ask for rulings and keep them saved.</p><section class="card stack"><div><b>${S.cfg.free} free rulings</b> when you sign in. No card needed.</div><button class="btn primary" data-act="signIn">Sign in or create an account</button></section>${foot()}`;
+  if (!S.auth) return `<h2>Account</h2><p class="sub">Sign in to ask for rulings and keep them saved.</p><div class="stack"><section class="card stack"><div><b>${S.cfg.free} free rulings</b> when you sign in. No card needed.</div><button class="btn primary" data-act="signIn">Sign in or create an account</button></section>${helpCard()}</div>${foot()}`;
   const m = S.me, c = S.cfg;
   let plan = '<p class="muted">Loading…</p>';
   if (m) {
@@ -276,10 +327,10 @@ function viewAccount() {
   let admin = '';
   if (m && m.admin) {
     if (!S.suggestions) { loadSuggestions(); admin = '<section class="card"><b>Rule suggestions</b><div class="small muted">Loading…</div></section>'; }
-    else admin = `<section class="card stack"><div><b>Rule suggestions</b><div class="small muted">${S.suggestions.length ? 'Sent by users. Only you see these.' : 'None yet. Only you see this.'}</div></div>${S.suggestions.map((x) => `<div class="stack" style="gap:4px;border-top:1px solid var(--line);padding-top:10px"><b>${esc(x.name)}</b>${x.link ? `<a class="small" style="overflow-wrap:anywhere" href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.link)} ↗</a>` : ''}${x.notes ? `<div class="q small">${esc(x.notes)}</div>` : ''}<div class="row" style="justify-content:space-between"><span class="small muted">${esc([x.email, new Date(x.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })].filter(Boolean).join(' · '))}</span><button class="btn sm ghost" data-act="sugDel" data-id="${esc(x.id)}">Remove</button></div></div>`).join('')}</section>`;
+    else admin = `<section class="card stack"><div><b>Inbox: suggestions and help</b><div class="small muted">${S.suggestions.length ? 'Rule suggestions, ideas and help requests sent by users. Only you see these.' : 'None yet. Only you see this.'}</div></div>${S.suggestions.map((x) => `<div class="stack" style="gap:4px;border-top:1px solid var(--line);padding-top:10px"><div><span class="tag${x.kind === 'help' ? ' bad' : ''}">${x.kind === 'help' ? 'Needs help' : x.kind === 'suggestion' ? 'Suggestion' : 'Tournament rules'}</span></div>${x.kind ? '' : `<b>${esc(x.name)}</b>`}${x.link ? `<a class="small" style="overflow-wrap:anywhere" href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.link)} ↗</a>` : ''}${x.notes ? `<div class="q small">${esc(x.notes)}</div>` : ''}<div class="row" style="justify-content:space-between"><span class="small muted">${esc([x.email, new Date(x.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })].filter(Boolean).join(' · '))}</span><span class="row">${x.email ? `<a class="btn sm" style="text-decoration:none;display:inline-flex;align-items:center" href="mailto:${esc(x.email)}?subject=${encodeURIComponent('The Rulebook AI: your ' + (x.kind === 'help' ? 'help request' : 'suggestion'))}">Reply</a>` : ''}<button class="btn sm ghost" data-act="sugDel" data-id="${esc(x.id)}">Remove</button></span></div></div>`).join('')}</section>`;
   }
   return `<h2>Account</h2><p class="sub">${esc(S.auth.email || '')}</p><div class="stack">
-    <section class="card stack">${plan}${S.err ? `<div class="err" role="alert">${esc(S.err)}</div>` : ''}</section>${admin}
+    <section class="card stack">${plan}${S.err ? `<div class="err" role="alert">${esc(S.err)}</div>` : ''}</section>${helpCard()}${admin}
     <section class="card stack"><button class="btn" data-act="signOut">Sign out</button><button class="btn ghost sm" data-act="deleteAccount">Delete account</button></section></div>${foot()}`;
 }
 const foot = () => '<p class="small muted" style="margin-top:18px">The Rulebook AI gives an AI reading of the rules to help coaches and parents. It isn’t affiliated with any tournament organization, the NFHS or MLB, and it isn’t an official ruling. <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>';
@@ -307,6 +358,18 @@ function renderSheet() {
     </div></div>`;
     return;
   }
+  if (sh.mode === 'help') {
+    const help = sh.kind === 'help';
+    root.innerHTML = `<div class="sheet" data-act="closeSheet"><div class="box stack" role="dialog" aria-modal="true" aria-label="Suggestions / Need help">
+      <div><h2 style="margin:0">Suggestions / Need help</h2><div class="small muted">Your message goes to the developer. He’ll write back by email${S.auth && S.auth.email ? ' at ' + esc(S.auth.email) : ''}.</div></div>
+      <div class="seg" role="group" aria-label="What kind of message"><button data-act="helpKind" data-v="suggestion" aria-pressed="${!help}">Suggestion</button><button data-act="helpKind" data-v="help" aria-pressed="${help}">I need help</button></div>
+      <label class="f">${help ? 'What do you need help with?' : 'What would make the app better?'}<textarea id="hp-text" maxlength="2000" style="min-height:140px" placeholder="${help ? 'What were you trying to do, and what happened?' : 'A tournament to add, a rule that looks wrong, a feature you want…'}">${esc(sh.text || '')}</textarea></label>
+      ${sh.err ? `<div class="err" role="alert">${esc(sh.err)}</div>` : ''}
+      <button class="btn primary block" data-act="helpGo" ${sh.busy ? 'disabled' : ''}>${sh.busy ? 'Sending…' : 'Send'}</button>
+      <button class="btn block" data-act="helpCancel">Cancel</button>
+    </div></div>`;
+    return;
+  }
   const up = sh.mode === 'up', rs = sh.mode === 'reset';
   const title = rs ? 'Reset your password' : up ? 'Create your account' : 'Sign in';
   const subline = rs ? (sh.sent ? 'Enter the 6-digit code we emailed you and pick a new password.' : 'We’ll email you a 6-digit code.') : up ? `${S.cfg.free} free rulings. No card needed.` : 'Welcome back.';
@@ -327,10 +390,10 @@ const readAuth = () => { const sh = S.sheet; sh.email = ($('#au-email') || {}).v
 const findRuling = (id) => (S.fresh && S.fresh.id === id ? S.fresh : (S.rulings || []).find((r) => r.id === id));
 const A = {
   tab(d) { S.tab = d.v; S.err = ''; if (d.v !== 'rulings') S.openId = null; render(); window.scrollTo(0, 0); },
-  sport(d) { if (S.sport !== d.v) { S.sport = d.v; S.lib = null; loadLib(); } render(); },
+  sport(d) { if (S.sport !== d.v) { S.sport = d.v; store.set('sport', d.v); S.lib = null; S.libQ = ''; fixPicks(); loadLib(); } render(); },
   signIn() { S.sheet = { mode: store.get('known', false) ? 'in' : 'up', email: '' }; renderSheet(); },
   closeSheet(d, ev) { if (ev.target.classList.contains('sheet')) { S.sheet = null; renderSheet(); } },
-  authMode() { const a = readAuth(); S.sheet = { mode: S.sheet.mode === 'in' ? 'up' : 'in', email: a.email, then: S.sheet.then }; renderSheet(); },
+  authMode() { const a = readAuth(); S.sheet = { mode: S.sheet.mode === 'in' ? 'up' : 'in', email: a.email, then: S.sheet.then, kind: S.sheet.kind }; renderSheet(); },
   async authGo() {
     const sh = S.sheet, a = readAuth();
     if (!a.email || !a.pw) { sh.err = 'Enter your email and password.'; return renderSheet(); }
@@ -339,7 +402,7 @@ const A = {
       setAuth(await api(sh.mode === 'up' ? 'signup' : 'signin', { auth: false, body: { email: a.email, password: a.pw } }));
       store.set('known', true); S.sheet = null; S.rulings = null;
       await loadMe();
-      if (sh.then === 'ask') A.ask(); else if (sh.then === 'suggest') A.suggest();
+      if (sh.then === 'ask') A.ask(); else if (sh.then === 'suggest') A.suggest(); else if (sh.then === 'help') A.help({ kind: sh.kind });
     } catch (e) { sh.busy = false; sh.err = e.message; renderSheet(); }
   },
   authReset() {
@@ -386,7 +449,7 @@ const A = {
   },
   async share(d) {
     const x = findRuling(d.id); if (!x) return; const a = x.answer || {};
-    const text = ['Rulebook check (' + orgLabel(x.org) + (x.division ? ', ' + x.division : '') + ')', 'What happened: ' + x.q, x.call ? 'Umpire ruled: ' + x.call : null, '', 'Ruling: ' + (a.ruling || ''), a.explanation || null, '', (a.rules || []).length ? 'Rules: ' + a.rules.map((r) => r.source + ': ' + r.text).join(' | ') : null, '', 'AI reading of the rules from The Rulebook AI. The umpires and tournament director have the final say.'].filter((l) => l != null).join('\n');
+    const text = ['Rulebook check (' + rulingOrg(x) + (x.division ? ', ' + x.division : '') + ')', 'What happened: ' + x.q, x.call ? 'Umpire ruled: ' + x.call : null, '', 'Ruling: ' + (a.ruling || ''), a.explanation || null, '', (a.rules || []).length ? 'Rules: ' + a.rules.map((r) => r.source + ': ' + r.text).join(' | ') : null, '', 'AI reading of the rules from The Rulebook AI. The umpires and tournament director have the final say.'].filter((l) => l != null).join('\n');
     try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); S.err = ''; alertNote('Copied.'); } } catch (e) { /* cancelled */ }
   },
   async del(d) {
@@ -440,8 +503,21 @@ const A = {
     try { await api('suggest', { body: { name: sh.name, link: sh.link, notes: sh.notes } }); S.sheet = null; S.suggestions = null; renderSheet(); alertNote('Thanks! Your suggestion was sent.'); }
     catch (e) { sh.busy = false; sh.err = e.message; renderSheet(); }
   },
+  help(d) {
+    const kind = d && d.kind === 'help' ? 'help' : 'suggestion';
+    if (!S.auth) { S.sheet = { mode: store.get('known', false) ? 'in' : 'up', email: '', then: 'help', kind }; return renderSheet(); }
+    S.sheet = { mode: 'help', kind, text: '' }; renderSheet();
+  },
+  helpKind(d) { const sh = S.sheet; if (!sh || sh.mode !== 'help') return; sh.text = ($('#hp-text') || {}).value || ''; sh.kind = d.v === 'help' ? 'help' : 'suggestion'; sh.err = ''; renderSheet(); },
+  helpCancel() { S.sheet = null; renderSheet(); },
+  async helpGo() {
+    const sh = S.sheet; if (!sh || sh.busy) return;
+    Object.assign(sh, { text: $('#hp-text').value, busy: true, err: '' }); renderSheet();
+    try { await api('help', { body: { kind: sh.kind, text: sh.text } }); S.sheet = null; S.suggestions = null; renderSheet(); render(); alertNote('Sent. Thank you!'); }
+    catch (e) { sh.busy = false; sh.err = e.message; renderSheet(); }
+  },
   async sugDel(d) {
-    if (!confirm('Remove this suggestion?')) return;
+    if (!confirm('Remove this message?')) return;
     try { await api('suggestions/' + encodeURIComponent(d.id), { method: 'DELETE' }); S.suggestions = (S.suggestions || []).filter((x) => x.id !== d.id); } catch (e) { /* stays listed */ }
     render();
   },
@@ -464,12 +540,13 @@ document.addEventListener('click', (ev) => {
 document.addEventListener('input', (ev) => {
   const el = ev.target;
   if (el.id === 'libq') { S.libQ = el.value; const box = $('#libres'); if (box) box.innerHTML = libResults(S.libOrg, S.libQ); return; }
+  if (el.dataset && el.dataset.state) { S.state = el.value; store.set('state', S.state); if (S.state) { const first = (S.lib ? S.lib.ORGS : []).find((o) => o.state === S.state); if (first) { S.libOrg = first.id; if (cfgAsk().orgs.includes(first.id)) S.form.org = first.id; } } fixPicks(); store.set('libOrg', S.libOrg); store.set('form', { org: S.form.org, age: S.form.age, pitch: S.form.pitch }); render(); return; }
   const k = el.dataset && el.dataset.bind; if (!k) return;
   S.form[k] = el.value;
   store.set('form', { org: S.form.org, age: S.form.age, pitch: S.form.pitch });
   if (k === 'age') { if (!cfgAsk().pitchAges.includes(el.value)) S.form.pitch = ''; render(); }
 });
-document.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && S.sheet && ev.target.tagName === 'INPUT') (S.sheet.mode === 'suggest' ? A.suggestGo : S.sheet.mode === 'reset' ? A.resetGo : A.authGo)(); if (ev.key === 'Escape' && S.sheet) { S.sheet = null; renderSheet(); } });
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && S.sheet && ev.target.tagName === 'INPUT') (S.sheet.mode === 'suggest' ? A.suggestGo : S.sheet.mode === 'help' ? A.helpGo : S.sheet.mode === 'reset' ? A.resetGo : A.authGo)(); if (ev.key === 'Escape' && S.sheet) { S.sheet = null; renderSheet(); } });
 
 // ---------- Start ----------
 const params = new URLSearchParams(location.search);

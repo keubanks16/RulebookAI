@@ -36,9 +36,15 @@ Other settings (`FREE_RULINGS`, `DAILY_CAP`, `MODEL`) are listed at the top of `
 
 See `APP_STORE.md`. The app is built from `public/` by `.github/workflows/ios-testflight.yml` and sells the subscription with Apple in-app purchases.
 
-## Rule suggestions
+## Rule suggestions and Suggestions / Need help
 
-Signed-in users can suggest a tournament's rules from the Library tab. Suggestions show on the Account tab for the emails in `ADMIN_EMAILS` (or `COMP_EMAILS` if that isn't set).
+Signed-in users can suggest a tournament's rules from the Library tab, and send a suggestion or ask for help from the Account tab. Everything shows in the inbox on the Account tab for the emails in `ADMIN_EMAILS` (or `COMP_EMAILS` if that isn't set). If `RESEND_API_KEY` and `MAIL_FROM` are set, Suggestions / Need help messages are also emailed to those addresses.
+
+## Rules by state
+
+A rules entry with `state: 'TX'` (in `public/rules/<sport>.js`) shows under that state in the State picker; entries without a state are national and always show. States are listed in `STATES` in `public/sports.js`. An entry with `parent: '<id>'` is an event that plays under another entry's rules (a USSSA event, say): the parent's rules show with it and go to the AI with it.
+
+Softball (`public/rules/softball.js`, `src/sports/softball.js`) only ever uses softball rule books.
 
 ## Adding a sport
 

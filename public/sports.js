@@ -3,11 +3,18 @@
 // register it in src/sports/index.js, then set live: true here.
 export const SPORTS = [
   { id: 'baseball', name: 'Baseball', icon: '⚾', live: true },
-  { id: 'softball', name: 'Softball', icon: '🥎', live: false },
+  { id: 'softball', name: 'Softball', icon: '🥎', live: true },
   { id: 'football', name: 'Football', icon: '🏈', live: false },
   { id: 'basketball', name: 'Basketball', icon: '🏀', live: false },
   { id: 'soccer', name: 'Soccer', icon: '⚽', live: false },
   { id: 'volleyball', name: 'Volleyball', icon: '🏐', live: false },
+];
+
+// States a tournament can be filed under. A rules entry with state: 'TX' shows under Texas;
+// entries without a state are national and show for every state.
+export const STATES = [
+  { id: 'GA', name: 'Georgia' },
+  { id: 'TX', name: 'Texas' },
 ];
 
 // What the Ask screen needs for each live sport.
@@ -23,5 +30,15 @@ export const ASK = {
     // Ages that are always coach pitch.
     coachOnly: ['6U'],
     placeholder: 'Runner on first, one out. Batter hits a pop-up to short, the runner bumps into the shortstop while he’s under the ball…',
+  },
+  softball: {
+    rules: './rules/softball.js',
+    orgs: ['tctx', 'txglory', 'afinvite', 'igam', 'usssatx', 'tc', 'alliance', 'topclub', 'usssa', 'nfhs', 'other'],
+    orgNames: { nfhs: 'NFHS Softball (high school rules)', other: 'Other / not sure' },
+    ages: ['8U', '10U', '12U', '14U', '16U', '18U', 'High school'],
+    // 8U softball is played both ways, so the app asks.
+    pitchAges: ['8U'],
+    coachOnly: [],
+    placeholder: 'Runner on first, one out. She leaves the base before the pitcher lets go of the ball and the batter singles to right…',
   },
 };

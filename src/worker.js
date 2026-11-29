@@ -6,7 +6,8 @@
 // Settings -> Variables and Secrets:
 //   ANTHROPIC_API_KEY      Secret  REQUIRED. Your key from console.anthropic.com.
 //   COMP_EMAILS            Text    optional; comma-separated sign-in emails that get unlimited rulings free (you).
-//   ADMIN_EMAILS           Text    optional; who can read rule suggestions in the app. Defaults to COMP_EMAILS.
+//   ADMIN_EMAILS           Text    optional; who can read rule suggestions and Suggestions / Need help messages in the app
+//                                  (and who is emailed about new ones when RESEND_API_KEY and MAIL_FROM are set). Defaults to COMP_EMAILS.
 //   FREE_RULINGS           Text    optional; free rulings per account before subscribing. Default 3.
 //   DAILY_CAP              Text    optional; most rulings one account can ask in 24 hours. Default 40.
 //   MODEL                  Text    optional; defaults to claude-sonnet-5-5.
@@ -94,7 +95,7 @@ async function api(request, env, url) {
   }
   if (path === 'suggestions' && method === 'GET') {
     if (!isAdmin(env, user)) throw fail(403, 'not_allowed', 'Only the app’s owner can see suggestions.');
-    const q = await env.DB.prepare('SELECT id, at, email, name, link, notes FROM suggestions ORDER BY at DESC LIMIT 200').all();
+    const q = await env.DB.prepare('SELECT id, at, email, name, link, notes, kind FROM suggestions ORDER BY at DESC LIMIT 200').all();
     return json(200, { suggestions: q.results || [] });
   }
   if (path.startsWith('suggestions/') && method === 'DELETE') {
@@ -111,6 +112,7 @@ async function api(request, env, url) {
   if (!body || typeof body !== 'object') throw fail(400, 'bad_request', '');
   if (path === 'ask') return ask(env, user, body);
   if (path === 'suggest') return suggest(env, user, body);
+  if (path === 'help') return helpMsg(env, user, body);
   if (path === 'checkout') return checkout(env, user, body, url.origin);
   if (path === 'portal') return portal(env, user, url.origin);
   if (path === 'iap-info') return json(200, { appAccountToken: user.uid, products: appleProducts(env) });
@@ -147,6 +149,8 @@ async function ready(env) {
   ]);
   // Columns added after the first version. "duplicate column" just means it's already there.
   for (const col of ['store TEXT', 'apple_otid TEXT']) { try { await env.DB.prepare('ALTER TABLE users ADD COLUMN ' + col).run(); } catch (e) { /* already added */ } }
+  // kind: empty = a tournament-rules suggestion; 'suggestion' or 'help' = a Suggestions / Need help message.
+  try { await env.DB.prepare('ALTER TABLE suggestions ADD COLUMN kind TEXT').run(); } catch (e) { /* already added */ }
   READY = true;
 }
 const isComp = (env, u) => !!u.email && String(env.COMP_EMAILS || '').toLowerCase().split(',').map((s) => s.trim()).filter(Boolean).includes(String(u.email).toLowerCase());
@@ -160,7 +164,8 @@ async function meOf(env, u) {
 function rowOut(r) {
   let answer = {};
   try { answer = JSON.parse(r.answer || '{}'); } catch (e) { /* keep empty */ }
-  return { id: r.id, at: r.at, sport: r.sport, org: r.org, division: r.division, q: r.q, call: r.call || '', answer };
+  const eng = ENGINES[r.sport];
+  return { id: r.id, at: r.at, sport: r.sport, org: r.org, orgName: eng ? eng.orgName(r.org) : '', division: r.division, q: r.q, call: r.call || '', answer };
 }
 
 // ---------- Rule suggestions from users ----------
@@ -171,9 +176,28 @@ async function suggest(env, user, body) {
   if (link && !/^https?:\/\//i.test(link)) link = 'https://' + link;
   if (link) { try { new URL(link); } catch (e) { throw fail(400, 'bad_request', 'That link doesn’t look right.'); } }
   if (!link && notes.length < 10) throw fail(400, 'bad_request', 'Add a link to the rules, or describe them in the notes.');
-  const day = await env.DB.prepare('SELECT COUNT(*) AS n FROM suggestions WHERE uid = ? AND at > ?').bind(user.uid, Date.now() - 86400000).first();
+  const day = await env.DB.prepare('SELECT COUNT(*) AS n FROM suggestions WHERE uid = ? AND at > ? AND kind IS NULL').bind(user.uid, Date.now() - 86400000).first();
   if (day && day.n >= 5) throw fail(429, 'daily_cap', 'Thanks! That’s the limit for today. Send more tomorrow.');
   await env.DB.prepare('INSERT INTO suggestions (id, uid, email, at, name, link, notes) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(crypto.randomUUID(), user.uid, user.email, Date.now(), name, link, notes).run();
+  return json(200, { ok: true });
+}
+
+// ---------- Suggestions / Need help ----------
+// A signed-in user writes to the app's owner. Kept in the suggestions table with a kind, shown to
+// the owner on the Account tab, and emailed to the owner when mail is set up.
+const HELP_KINDS = ['suggestion', 'help'];
+async function helpMsg(env, user, body) {
+  const kind = HELP_KINDS.includes(body.kind) ? body.kind : 'suggestion';
+  const text = String(body.text || '').trim().slice(0, 2000);
+  if (text.length < 10) throw fail(400, 'bad_request', kind === 'help' ? 'Tell us a little more about what you need help with.' : 'Tell us a little more about your idea.');
+  const day = await env.DB.prepare('SELECT COUNT(*) AS n FROM suggestions WHERE uid = ? AND at > ? AND kind IS NOT NULL').bind(user.uid, Date.now() - 86400000).first();
+  if (day && day.n >= 5) throw fail(429, 'daily_cap', 'Thanks! That’s the limit for today. Send more tomorrow.');
+  await env.DB.prepare('INSERT INTO suggestions (id, uid, email, at, name, link, notes, kind) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(crypto.randomUUID(), user.uid, user.email, Date.now(), kind === 'help' ? 'Needs help' : 'Suggestion', '', text, kind).run();
+  const to = String(env.ADMIN_EMAILS || env.COMP_EMAILS || '').split(',').map((x) => x.trim()).filter(Boolean);
+  if (env.RESEND_API_KEY && env.MAIL_FROM && to.length) {
+    await fetch('https://api.resend.com/emails', { method: 'POST', headers: { authorization: 'Bearer ' + env.RESEND_API_KEY, 'content-type': 'application/json' },
+      body: JSON.stringify({ from: env.MAIL_FROM, to, reply_to: user.email || undefined, subject: 'The Rulebook AI: ' + (kind === 'help' ? 'someone needs help' : 'new suggestion'), text: 'From ' + (user.email || 'a user') + ':\n\n' + text }) }).catch(() => {});
+  }
   return json(200, { ok: true });
 }
 
