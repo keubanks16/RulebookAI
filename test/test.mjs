@@ -265,3 +265,10 @@ globalThis.fetch = realFetch;
 assert.equal((await worker.fetch(new Request('https://x.test/api/stripe-webhook', { method: 'POST', body: '{}' }), { ...env, STRIPE_WEBHOOK_SECRET: 's' })).status, 400);
 assert(SPORTS.filter((s) => s.live).every((s) => ENGINES[s.id] && ASK[s.id]));
 console.log('all tests passed');
+
+// USA Softball is its own fallback book.
+{
+  const p = sb.buildPrompt(sb.clean({ org: 'usasb', age: '14U' }), 'A play happened here.', '');
+  assert(p.includes('USA Softball rule book') && p.includes('for comparison only'));
+  assert.deepEqual(inSt(sbLib, 'TN'), ['usssatn']);
+}

@@ -81,7 +81,7 @@ export const ASK = {
   },
   softball: {
     rules: './rules/softball.js',
-    orgs: ['tctx', 'txglory', 'afinvite', 'igam', 'usssatx', 'gsfp', 'usssaca', 'fpn', 'usssaoh', 'usssapa', 'usssaga', 'usssamd', 'dn', 'tlsb', 'usssaia', 'usssail', 'usssamo', 'usssala', 'usssaok', 'tc', 'alliance', 'topclub', 'pg', 'tg', 'ncs', 'tge', 'usssa', 'nfhs', 'other'],
+    orgs: ['tctx', 'txglory', 'afinvite', 'igam', 'usssatx', 'gsfp', 'usssaca', 'fpn', 'usssaoh', 'usssapa', 'usssaga', 'usssamd', 'dn', 'tlsb', 'usssaia', 'usssail', 'usssamo', 'usssala', 'usssaok', 'usssatn', 'tc', 'alliance', 'topclub', 'pg', 'tg', 'ncs', 'tge', 'usasb', 'usssa', 'nfhs', 'other'],
     orgNames: { nfhs: 'NFHS Softball (high school rules)', other: 'Other / not sure' },
     ages: ['8U', '10U', '12U', '14U', '16U', '18U', 'High school'],
     // 8U softball is played both ways, so the app asks.

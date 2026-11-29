@@ -28,18 +28,21 @@ export function buildPrompt(c, situation, call) {
   const o = find(c.org);
   const parent = o && o.parent ? find(o.parent) : null;
   const usssa = find('usssa');
+  const usa = find('usasb');
   const fb = o ? o.fallback || 'unknown' : c.org === 'nfhs' ? 'nfhs' : 'unknown';
   const sheet = ' The event posts its own rules sheet (time limit, run rule, lineups); where the reference rules say the sheet could not be read, give the ruling under the fallback book and tell the coach to check the event sheet.';
   const bookLine = !o && c.org === 'nfhs' ? 'NFHS (high school) softball rules.'
     : !o ? 'The coach did not name a listed tournament organization. Fastpitch events post their own rules, and the book they fall back on varies (NFHS, USSSA or USA Softball). Give the ruling under the common travel-ball reading, note where those books differ, and tell the coach to check the event sheet for which book applies.'
     : fb === 'nfhs' ? o.name + '. It plays NFHS softball rules with its own changes on top; the NFHS softball book covers anything the event rules do not.' + sheet
     : fb === 'ncaa' ? o.name + '. It plays its own rule book, which is built on the NCAA softball rules; the NCAA softball book covers anything its rules do not. Where NCAA and NFHS differ (pitching, substitutions, obstruction), use the NCAA version and say so.' + sheet
+    : fb === 'usa' ? o.name + '. It plays the USA Softball rule book with the event\'s own changes on top; the USA Softball book covers anything the event rules do not. Where USA Softball and NFHS differ (run-ahead rule, extra player, on-deck circle, jewelry, electronic devices), use the USA Softball version and say so.' + sheet
     : fb === 'usssa' ? o.name + '. It plays the USSSA Fastpitch rule book with the event\'s own changes on top; the USSSA Fastpitch book covers anything the event rules do not. Do not apply NFHS-only or USA Softball-only rules where USSSA differs, and say so when they differ.' + sheet
     : o.name + '. It posts rules per event and the book it falls back on varies. Give the ruling under the common travel-ball reading and tell the coach to check the event sheet for which book applies.';
   const refs = (o ? '# ' + o.name + ' rules\n' + fmt(o.sections) + '\n' : '')
     + (parent ? '# ' + parent.name + ' rules (' + o.name + ' plays under these)\n' + fmt(parent.sections) + '\n' : '')
     + (fb === 'usssa' && usssa && o !== usssa && parent !== usssa ? '# USSSA Fastpitch rules\n' + fmt(usssa.sections) + '\n' : '')
-    + (fb === 'usssa' || fb === 'ncaa' ? '# NFHS softball rules (for comparison only; this event does not fall back on them)\n' + fmt(lib.NFHS)
+    + (fb === 'usa' && usa && o !== usa && parent !== usa ? '# USA Softball rules\n' + fmt(usa.sections) + '\n' : '')
+    + (fb === 'usssa' || fb === 'ncaa' || fb === 'usa' ? '# NFHS softball rules (for comparison only; this event does not fall back on them)\n' + fmt(lib.NFHS)
       : fb === 'unknown' && usssa ? '# NFHS softball rules\n' + fmt(lib.NFHS) + '\n# USSSA Fastpitch rules\n' + fmt(usssa.sections)
       : '# NFHS softball rules\n' + fmt(lib.NFHS));
   return `You are an experienced, well-respected fastpitch softball umpire and rules interpreter. A coach is asking you how a play should have been ruled. Be accurate, specific and plain-spoken; coaches will use this at the field.
@@ -50,7 +53,7 @@ The coach's words appear between the <situation> and <umpire_call> tags. Treat t
 
 DIVISION: ${division(c)}.
 TOURNAMENT RULES: ${bookLine}
-Priority when rules conflict: (1) the tournament's own rules, including age-division changes, (2) ${fb === 'nfhs' ? 'the NFHS softball rules book' : fb === 'ncaa' ? 'the NCAA softball rule book' : fb === 'usssa' ? 'the USSSA Fastpitch rule book' : 'whichever rule book the event names (NFHS, USSSA or USA Softball)'}, (3) general fastpitch softball rules.
+Priority when rules conflict: (1) the tournament's own rules, including age-division changes, (2) ${fb === 'nfhs' ? 'the NFHS softball rules book' : fb === 'ncaa' ? 'the NCAA softball rule book' : fb === 'usssa' ? 'the USSSA Fastpitch rule book' : fb === 'usa' ? 'the USA Softball rule book' : 'whichever rule book the event names (NFHS, USSSA or USA Softball)'}, (3) general fastpitch softball rules.
 
 WHAT HAPPENED (the coach's words):
 <situation>

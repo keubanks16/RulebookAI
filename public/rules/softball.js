@@ -471,6 +471,26 @@ export const ORGS = [
         'Be on the field ready 20 minutes before game time.',
       ] },
     ],
+  },  {
+    id: 'usssatn', name: 'USSSA Tennessee', state: 'TN', parent: 'usssa', base: 'USSSA Fastpitch', fallback: 'usssa',
+    note: 'These are the rules Tennessee USSSA posted for its 2026 State Championship. Other Tennessee events post their own time limits, so check the event sheet.',
+    src: [{ t: 'Tennessee USSSA State Championship event page', url: 'https://tnfastpitch.usssa.com/event/2026-tn-usssa-state-tournament-abc/' }],
+    sections: [
+      { h: 'State Championship', rules: [
+        'One pool game, then a double-elimination bracket seeded on USSSA points.',
+        '65 minutes, finish the inning, at every age.',
+        'Run rule: 12 after 3 innings, 10 after 4, 8 after 5.',
+        'No tiebreaker in pool play.',
+        'Home team: a coin flip in pool play, the higher seed’s choice in the bracket. The home team keeps the official book.',
+        'Teams bring game balls for pool play. The tournament supplies them in the bracket.',
+      ] },
+      { h: 'Rosters and protests', rules: [
+        'Rosters and guest players must be on the online USSSA roster before the event starts, or the team risks a forfeit.',
+        'Have birth certificates on hand.',
+        'Protest: $200 cash, before the next pitch. Refunded if you win. Judgment calls can’t be protested.',
+        'Rain: no games started is a full refund; fewer than half started is 50% of the entry fee.',
+      ] },
+    ],
   },
   // ---------- National ----------
   {
@@ -717,6 +737,58 @@ export const ORGS = [
         'An ejected player’s spot is an automatic out if there’s no substitute. A second automatic out from ejections is a forfeit.',
         'Ejected coaches leave the field and team areas, out of sight and sound.',
         'Only the team manager talks to umpires about calls.',
+      ] },
+    ],
+  },
+  {
+    id: 'usasb', name: 'USA Softball', base: 'USA Softball rule book', fallback: 'usa',
+    note: 'USA Softball (the old ASA) has its own rule book, and many tournaments in the West, Plains and North play it with their own time limits on top. These are the Junior Olympic fast pitch rules where they matter most or differ from NFHS. The book doesn’t set a time limit for ordinary tournaments, so check the event sheet.',
+    src: [
+      { t: 'USA Softball official rule book and rule changes', url: 'https://www.usasoftball.com/official-rulebook/' },
+      { t: 'USA Softball / NFHS / NCAA rule differences (PDF, June 2026)', url: 'https://www.usasoftball.com/wp-content/uploads/sites/120/2026/06/6-10-2026-USA-NFHS-and-NCAA-Rule-differences.pdf' },
+      { t: '2026 rule changes (PDF)', url: 'https://www.usasoftball.com/wp-content/uploads/sites/120/2025/12/11-10-2025-2026-USA-Softball-Rule-Changes-with-Comments-Final.pdf' },
+    ],
+    sections: [
+      { h: 'Game length and run-ahead', rules: [
+        'Run-ahead rule: 15 after 3 innings, 12 after 4, 8 after 5.',
+        'Tiebreaker starts in the top of the 8th: the batter scheduled to bat last that inning starts on second.',
+        'Territorial championships (Class A and B, 10U–18U): 1:30 or 1:40, set before the event, finish the inning. Still tied, the tiebreaker starts the next inning.',
+        'Ordinary tournaments set their own time limit on the event sheet.',
+      ] },
+      { h: 'Lineup and substitutions', rules: [
+        'Bat 9, or 10 with the DP/Flex. Junior Olympic teams may also add one extra player (EP), with or without the DP/Flex.',
+        'In pool play a team may bat its whole roster.',
+        'Any player may be replaced and re-enter once, in the same batting spot.',
+        'Report every defensive change to the plate umpire.',
+      ] },
+      { h: 'Courtesy runners', rules: [
+        'Allowed for the pitcher and the catcher.',
+        '2026: the pitcher gets a courtesy runner only if she batted for herself and reached base.',
+        'In pool play any rostered player can be the courtesy runner, but still only for the pitcher or catcher.',
+      ] },
+      { h: 'Pitching', rules: [
+        'Distance: 35 feet at 10U, 40 at 12U, 43 at 14U–18U.',
+        'Pivot foot on the plate, both feet on the ground, hands together for 1 to 10 seconds. The stride foot can be on or behind the plate but can’t move once she’s set.',
+        'Dragging the pivot foot or having both feet briefly in the air is legal. Lifting the pivot foot and setting it back down is illegal.',
+        'Illegal pitch: a ball on the batter, unless the batter reaches and every runner moves up, in which case the play stands. The offense can take the result of the play instead.',
+      ] },
+      { h: 'Runners and fielders', rules: [
+        'Look-back rule: once the pitcher has the ball in the circle and the batter-runner has touched first, a runner may stop once, then must go on or go back right away. Otherwise she’s out.',
+        'Obstruction: a fielder without the ball and not fielding it who blocks a runner, or fakes a tag, gives the runner the base she would have reached. A fake tag can also get the fielder ejected.',
+        'A batter-runner outside the three-foot lane who interferes with the throw to first is out.',
+      ] },
+      { h: 'Conferences and conduct', rules: [
+        'Offense: one charged conference an inning. Defense: three in a seven-inning game, plus one for each extra inning.',
+        'Arguing balls and strikes is a team warning, then an ejection.',
+        '2026: an umpire can eject from the time the crew arrives until it leaves. An ejected person leaves the grounds and sits the next game.',
+        'A rule protest must come before the next pitch.',
+      ] },
+      { h: 'Equipment (where it differs from NFHS)', rules: [
+        'Bats need the ASA 2000 or 2004 mark or the USA Softball mark, must be on the approved list and not on the non-approved list. 34 inches, 38 ounces at most.',
+        '2026: bat sensors are allowed if properly attached.',
+        'Exposed jewelry the umpire judges dangerous comes off. A medical alert bracelet can stay if taped down.',
+        'The on-deck batter may use either circle, as long as she’s behind the batter.',
+        'One-way electronic devices are allowed from the dugout or the field. Two-way use is a warning, then an ejection.',
       ] },
     ],
   },
