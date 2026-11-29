@@ -229,6 +229,74 @@ export const ORGS = [
     ],
   },
 
+  {
+    id: 'usssaga', name: 'USSSA Georgia', state: 'GA', parent: 'usssa', base: 'USSSA Fastpitch', fallback: 'usssa',
+    note: 'USSSA’s Georgia fastpitch events play the USSSA rule book. The Georgia event pages post the format and weather policy but not a full rule sheet, so check the event sheet for the time limit and run rule.',
+    src: [{ t: 'USSSA Georgia fastpitch event page', url: 'https://gafastpitch.usssa.com/event/march-madness/' }],
+    sections: [
+      { h: 'Format and weather', rules: [
+        'One-day qualifiers run 8U–18U as three pool games into single elimination.',
+        'A game counts as complete after 30 minutes.',
+        'Rained out: one game played earns a 60% credit on the entry fee, two games 30%, three games nothing. Sanction and gate fees aren’t refunded.',
+        'Time limit, run rule and tiebreaker aren’t on the event page. Check the event sheet.',
+      ] },
+    ],
+  },
+  {
+    id: 'usssamd', name: 'USSSA Maryland & Delaware (10U C / All-Star)', short: 'USSSA MD/DE', states: ['MD', 'DE'], parent: 'usssa', base: 'USSSA Fastpitch', fallback: 'usssa',
+    note: 'Maryland and Delaware USSSA post these changes for 10U “C” and “All-Star” tournaments only. Everything else, and every other division, is the USSSA rule book plus the event sheet.',
+    src: [{ t: 'Maryland & Delaware USSSA 10U C and All-Star rules (PDF)', url: 'https://res-2.cloudinary.com/simpleview/image/upload/v1/clients/loudoun/rules_class_c_dc3f9d34-fe44-4280-86a2-103140199a04.pdf' }],
+    sections: [
+      { h: '10U C and All-Star', rules: [
+        'No infield fly. The ball stays live.',
+        'No dropped third strike. The batter is out whether it’s caught or not.',
+        'Runners on first or second may steal one base per pitch, and no more than one base per pitch unless the ball is hit or goes out of play.',
+        'No stealing home. A runner on third can still be put out for leaving early.',
+        'A batter who walks can’t keep going to second.',
+        'A run scores only on a batted ball, a bases-loaded walk or hit batter, an awarded base when the ball goes out of play, or an illegal pitch.',
+        'Five runs per inning for any inning that starts in the first 60 minutes. Innings that start after that have no limit.',
+      ] },
+    ],
+  },
+  {
+    id: 'dn', name: 'Diamond Nation Softball', short: 'Diamond Nation', state: 'NJ', base: 'NFHS', fallback: 'nfhs',
+    note: 'Diamond Nation in Flemington, New Jersey plays NFHS softball rules with the changes below. The posted softball packet is from 2023 and it doesn’t cover bats, so check the event sheet.',
+    src: [{ t: 'Diamond Nation softball rule packet (PDF, 2023)', url: 'https://diamondnation.com/wp-content/uploads/2023/04/Softball-Rule-Packet-2023.pdf' }],
+    sections: [
+      { h: 'Game length and time', rules: [
+        '10U plays 6 innings. 12U–18U play 7.',
+        '75 minutes. Finish the inning, then no new inning. The home team doesn’t bat if it’s ahead when time runs out.',
+        'The clock starts at the end of ground rules.',
+        'Pool games can end tied. No extra innings.',
+        'Run rule in every game, championship included: 12 after 3 innings, 10 after 4, 8 after 5.',
+      ] },
+      { h: 'Tiebreaker (elimination games)', rules: [
+        'Starts when time runs out or after 6/7 innings.',
+        'Bases loaded: the last batter of the inning before goes to first, the one before her to second, the one before that to third. The inning starts with one out.',
+      ] },
+      { h: 'Lineup and runners', rules: [
+        'Bat the whole roster, with free defensive substitution.',
+        'A spot nobody can fill is an out.',
+        'Eight players to start. With eight, the ninth spot is an out each time. A ninth player who shows up goes straight into the ninth spot.',
+        'Courtesy runner for the pitcher and catcher at any time. Not the same runner for both. Use a player not in the game first, then the last batter out.',
+      ] },
+      { h: 'Pitching and field', rules: [
+        'Pitching distance: 35 feet at 10U, 40 at 12U, 43 at 14U–18U.',
+        'Five warm-up pitches in the first inning and for a new pitcher, three after that.',
+        'Dropped third strike and infield fly are on at every age.',
+      ] },
+      { h: 'Equipment', rules: [
+        'No metal cleats on the turf. Turf shoes, molded cleats or sneakers. Metal is fine on the off-site dirt fields, or when the director allows it for weather.',
+        'No jewelry except a medical alert bracelet.',
+        'Three coaches at most.',
+      ] },
+      { h: 'Seeding and protests', rules: [
+        'Seeding: winning percentage, fewest runs allowed, most runs scored, best single-game run differential, fewest runs allowed in a game, most runs scored in a game, coin flip.',
+        'Rule or equipment protest: $250 cash on the spot, before play resumes. Refunded if you win.',
+        'A player who isn’t on the roster is out of the game and the tournament.',
+      ] },
+    ],
+  },
   // ---------- National ----------
   {
     id: 'tc', name: 'Triple Crown Fastpitch', base: 'NFHS', fallback: 'nfhs',

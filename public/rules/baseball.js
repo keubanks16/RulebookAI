@@ -779,6 +779,109 @@ export const ORGS = [
     ],
   },
   {
+    id: 'dn', name: 'Diamond Nation', state: 'NJ', base: 'NFHS', fallback: 'nfhs',
+    note: 'Diamond Nation in Flemington, New Jersey plays NFHS rules with the Diamond Nation changes below (February 2026 sheet). It can change rules for a given tournament.',
+    src: [{ t: 'Diamond Nation baseball tournament rules (PDF, Feb 2026)', url: 'https://diamondnation.com/wp-content/uploads/2026/02/DN-Basbeall-Tournament-Rules-FEB-2026.pdf' }],
+    sections: [
+      { h: 'Game length and time', rules: [
+        '9U–12U play 6 innings. 13U–18U play 7.',
+        '1:50 on the scoreboard, from the first warm-up pitch. No new inning after that. If the home team is ahead when time runs out the game is over, though the batter finishes his at-bat.',
+        'Pool games can end tied. No extra innings in pool play.',
+        'Run rule: 14 after 3 innings, 10 after 4, 8 after 5.',
+        'Weather: 4 innings is a game at 9U–12U (3½ if the home team leads), 5 at 13U–18U (4½).',
+      ] },
+      { h: 'Playoff tiebreaker', rules: [
+        'After regulation or the time limit, bases loaded: the last batter of the inning before goes to first, the one before him to second, the one before that to third. The inning starts with one out.',
+      ] },
+      { h: 'Lineup and substitutions', rules: [
+        'Bat 9, 10 or 11 (DH, EH, XH) or the whole roster. Tell the umpires at the plate meeting.',
+        'Batting the whole roster gives free defensive substitution. An injured player’s spot becomes an out.',
+        'Otherwise NFHS re-entry: a starter may come back once, in the same spot.',
+        'Eight players to start. With eight, the ninth spot is an out each time.',
+        'A pitcher moved to another position can come back to pitch after one batter or one out.',
+      ] },
+      { h: 'Courtesy runners', rules: [
+        'Pitcher and catcher only, at any time. Use a substitute; if there are none, the player who made the last out.',
+        'Two different runners if both are on base.',
+      ] },
+      { h: 'Pitching', rules: [
+        'No pitching limits.',
+        'The pitcher comes out on the second coach’s visit in an inning.',
+        'Balks: none at 9U–10U. 11U–12U get one warning per pitcher. 13U–18U are dead-ball balks with no warning.',
+        'A coach can call an intentional walk with no pitches.',
+      ] },
+      { h: '9U–10U', rules: [
+        'Runners wait until the ball crosses the plate. First time is a warning, after that the runner is out.',
+        'No infield fly.',
+        'No dropped third strike. The batter is out.',
+      ] },
+      { h: 'Bats', rules: [
+        '9U–12U: any USA or USSSA bat.',
+        '13U: USSSA 1.15 BPF at -5 only, or BBCOR -3.',
+        '14U–16U: BBCOR -3 only.',
+        '17U–18U wood bat events: one-piece solid wood only. No composite wood, bamboo, Baum or similar.',
+        'Decertified bats are out at every age.',
+      ] },
+      { h: 'Equipment and conduct', rules: [
+        'No metal cleats on the turf fields. First time the cleats come off and both teams are warned; after that it’s an ejection and the coach is restricted to the bench.',
+        'Players and coaches may use electronic devices to call pitches. Using them to steal signs is an ejection.',
+        'Everyone stays inside the dugout except one on-deck batter.',
+      ] },
+      { h: 'Seeding and protests', rules: [
+        'Pool tiebreakers: winning percentage (a tie is half a win), head-to-head, runs allowed, runs scored, best single-game run differential, coin flip.',
+        'Rule or equipment protest: $250 cash, on the spot, before play resumes. Refunded if you win.',
+        'A player who isn’t on the roster is out of the game and the tournament.',
+        'A forfeit before the game is 6–0 (9U–12U) or 7–0 (13U–18U).',
+      ] },
+    ],
+  },
+  {
+    id: 'neaau', name: 'New England AAU Baseball', short: 'NEAAU', states: ['CT', 'MA', 'ME', 'NH', 'RI', 'VT'], base: 'MLB rules', fallback: 'obr',
+    note: 'New England AAU plays Major League Baseball rules with the NEAAU changes below, plus a few NFHS rules (DH, intentional walk, injury substitutions). These are the league and league-playoff rules; a single NEAAU tournament can post its own time limits.',
+    src: [
+      { t: 'NEAAU regular season rules', url: 'https://aausports.org/new-england/baseball/regular-season-rules' },
+      { t: 'NEAAU league playoff rules', url: 'https://aausports.org/new-england/baseball/league-playoff-rules' },
+    ],
+    sections: [
+      { h: 'Game length and time', rules: [
+        '9U–12U play 6 innings. 13U and up play 7.',
+        'League games: 2:00 at 9U–12U, 2:15 at 13U and up, from the end of the plate meeting. No drop-dead. Finish the inning; no new inning unless it’s tied.',
+        'Tied at the limit: play one extra inning. Still tied, it’s a tie.',
+        'Playoffs: pool games have a 2:00 limit with no new inning after it. Bracket games have no time limit and play until there’s a winner.',
+        'Run rule: 15 after 3 innings at every age. 10 after 4 at 9U–12U, 10 after 5 at 13U and up.',
+        'Weather: 4 innings is a game at 12U and under (3½ if the home team leads), 5 at 13U and up (4½).',
+      ] },
+      { h: 'Fields and young ages', rules: [
+        '9U–10U: 46-foot mound, 60-foot bases, no leading. 11U–12U: 50/70 with leading. 13U and up: 60/90.',
+        '9U–10U can’t run on a dropped third strike.',
+        'No slashing (fake bunt and swing) at 9U–12U in league games.',
+        'No metal spikes at 12U and under.',
+        'Head-first slides are allowed at every age.',
+      ] },
+      { h: 'Lineup and substitutions', rules: [
+        'Bat 9, use a DH, or bat 10 with an Extra Player (EP). Pick before the game. No free substitution when batting 10.',
+        'A game started with an EP finishes with one. The DH can be dropped during the game; the EP can’t.',
+        'Continuous batting order is allowed if declared before the game, with free substitution. An injured player’s spot is an out.',
+        'Eight players can start. The ninth spot is an out.',
+        'Re-entry follows the high school rule of the state you’re playing in.',
+      ] },
+      { h: 'Courtesy runners', rules: [
+        'League games: pitcher and catcher, with two outs only. The runner is the last batter out.',
+        'Playoffs: catcher only, with two outs, last batter out.',
+      ] },
+      { h: 'Pitching and bats', rules: [
+        'No pitch count or innings limits in league play or the playoffs.',
+        '13U and under: no bat restrictions. 14U and up: BBCOR -3.',
+        'Intentional walks follow the NFHS rule.',
+      ] },
+      { h: 'Conduct and protests', rules: [
+        'An ejected player or coach leaves the complex and sits the next game. Fighting ends your league season or playoffs.',
+        'Only rule misapplications and eligibility can be protested, before the next pitch, and play stops until an NEAAU representative rules.',
+        'A playoff forfeit costs the club its $250 bond.',
+      ] },
+    ],
+  },
+  {
     id: 'smart', name: 'Pitch Smart', base: 'MLB and USA Baseball guidelines', fallback: 'none',
     note: 'Pitch Smart is a pitch-count guideline many tournaments and leagues adopt.',
     src: [{ t: 'Pitch Smart guidelines', url: 'https://www.mlb.com/pitch-smart/pitching-guidelines' }],
