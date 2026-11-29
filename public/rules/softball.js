@@ -407,6 +407,70 @@ export const ORGS = [
         'No metal cleats on the turf fields.',
       ] },
     ],
+  },  {
+    id: 'usssala', name: 'USSSA Louisiana', state: 'LA', parent: 'usssa', base: 'USSSA Fastpitch', fallback: 'usssa',
+    note: 'Louisiana USSSA posts this tournament sheet and a separate 8U sheet on top of the USSSA rule book. A given event can still change the time limits.',
+    src: [
+      { t: 'Louisiana USSSA tournament rules (PDF)', url: 'https://dc.usssa.com/api/uploads/event/370346/348b0048-92c6-4b41-a598-9707ed2c6cf6.pdf' },
+      { t: 'Louisiana USSSA 8U rules (PDF)', url: 'https://dc.usssa.com/api/uploads/event/370346/12afe57f-87f9-4933-80bb-b4a1e599ab9c.pdf' },
+    ],
+    sections: [
+      { h: 'Game length and time', rules: [
+        'Pool games: 60 minutes, finish the inning. Bracket games: 70 minutes, finish the inning.',
+        'Six runs per half inning in pool play, every division.',
+        'Run rule in every game: 12 after 3 innings, 10 after 4, 8 after 5.',
+        'Pool games can end tied. Bracket games use the international tiebreaker.',
+        'Any stoppage in the last five minutes stops the clock until play resumes. An umpire can end a conference he thinks is stalling.',
+        'Rain: a game counts after 2½ innings with the home team ahead.',
+      ] },
+      { h: 'Championship', rules: [
+        'The undefeated team is home.',
+        'If both teams have one loss after the championship game, a two-inning shootout replaces the “if” game: new lineups, a coin flip for home, and a runner starts on second each inning.',
+      ] },
+      { h: 'Rosters, bats and conduct', rules: [
+        'The online roster is official. A player on the lineup card who isn’t on it means a 7–0 loss, and she’s out for the tournament.',
+        'Roster protests must come before the first pitch of the third inning.',
+        'Blue Ghost bats aren’t allowed. The gold/white Ghost is.',
+        'No on-field warm-ups. Pitchers get five pitches or one minute between innings.',
+        'No noisemakers.',
+      ] },
+      { h: '8U', rules: [
+        'Pool: 60 minutes, finish the inning, ties stand. Bracket: 70 minutes or 6 innings, then the tiebreaker.',
+        'Six runs an inning. The 11-inch ball.',
+        'Bat anywhere from 8 players to everyone present. No DP/Flex.',
+        'Eight to ten defenders, no more than six (catcher included) in the infield.',
+        'Five pitches or three swinging strikes; a foul on the fifth keeps the at-bat going. No walks and no base for a hit batter.',
+        'A third strike is an out whether it’s caught or not. No bunting (slapping is fine), no stealing, no infield fly.',
+        'A runner who leaves before the pitch is released is out and it’s a no pitch.',
+        'Time is called when a fielder has the ball ahead of the lead runner. A runner more than halfway gets the next base.',
+        'Three defensive conferences a game. An ejected coach sits the rest of that game and the next.',
+      ] },
+    ],
+  },
+  {
+    id: 'usssaok', name: 'USSSA Oklahoma', state: 'OK', parent: 'usssa', base: 'USSSA Fastpitch', fallback: 'usssa',
+    note: 'These are the rules Oklahoma USSSA posted for its 2026 State Tournament. Other Oklahoma events post their own time limits, so check the event sheet.',
+    src: [{ t: 'Oklahoma USSSA State Tournament event page', url: 'https://okfastpitch.usssa.com/event/oklahoma-state-tournament-open-and-b-east/' }],
+    sections: [
+      { h: 'Pool play', rules: [
+        '60 minutes, finish the inning. If the home team is batting and ahead when time runs out, the game is over.',
+        'Six runs per half inning.',
+        'Run rule: 12 after 3 innings, 10 after 4, 8 after 5.',
+        'Ties are allowed. Home team by coin flip.',
+      ] },
+      { h: 'Bracket play', rules: [
+        '75 minutes, with no limit on runs per inning.',
+        'The higher seed is home; a coin flip if the seeds are equal.',
+        'The page’s bracket run rule is hard to read (it lists 12/10/8 and “15 after any”). Check with the director.',
+      ] },
+      { h: 'Lineup and equipment', rules: [
+        'Roster batting is allowed. With more than 11 batters you can’t use the DP/Flex.',
+        'Report every defensive substitution.',
+        'Bats need a current USSSA stamp. An illegal bat is removed and a penalty applies.',
+        'No steel cleats on turf fields or turf mounds.',
+        'Be on the field ready 20 minutes before game time.',
+      ] },
+    ],
   },
   // ---------- National ----------
   {

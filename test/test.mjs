@@ -46,6 +46,8 @@ assert.deepEqual(inSt(sbLib, 'CT'), ['fpn']);
 assert.deepEqual(inSt(sbLib, 'GA'), ['usssaga', 'tlsb']);
 assert.deepEqual(inSt(sbLib, 'IA'), ['usssaia']);
 assert.deepEqual(inSt(bbLib, 'WV'), ['wvst']);
+assert.deepEqual(inSt(bbLib, 'SD'), ['sdvfw']);
+assert.deepEqual(inSt(sbLib, 'LA'), ['usssala']);
 assert.deepEqual(inSt(sbLib, 'DE'), ['usssamd']);
 assert.deepEqual(inSt(sbLib, 'NJ'), ['dn']);
 assert.deepEqual(inSt(bbLib, 'NJ'), ['dn']);
