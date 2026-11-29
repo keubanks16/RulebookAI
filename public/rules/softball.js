@@ -4,7 +4,8 @@
 // entry links to its own rules, and tournament directors can change rules for an event, so the
 // rules sheet at the field wins.
 //
-// An entry with `state` is a state's tournament and shows under that state. An entry with
+// An entry with `state` (or `states: [...]` for a regional organization) shows under those
+// states; entries without one are national and always show. An entry with
 // `parent` plays under another entry's rules (for example an event run under USSSA): the
 // parent's rules show with it and go to the AI with it.
 
@@ -80,6 +81,54 @@ export const ORGS = [
       { h: 'Event pages', rules: [
         'Time limits, pool and bracket format, runs-per-inning limits and whether pool games can tie are set by each director on the event page.',
         'Many Texas events let teams bat the roster or follow the normal USSSA lineup rules. The event page says which.',
+      ] },
+    ],
+  },
+
+  // ---------- Alabama ----------
+  {
+    id: 'gsfp', name: 'Grand Slam Fastpitch', state: 'AL', base: 'NFHS', fallback: 'nfhs',
+    note: 'Grand Slam Sports Tournaments’ fastpitch program, with an Alabama softball region. 16U and 18U play straight NFHS rules; 9U–14U play NFHS with the Grand Slam exceptions below; 8U coach pitch and 10U have their own sections. Directors can post their own options (time limit, finish the inning or the batter), so check the event sheet. These are the 2025–2026 rules.',
+    src: [{ t: 'Grand Slam softball rulebook (2025–2026)', url: 'https://grandslamtournaments.com/fastpitch/2025-2026-grand-slam-softball-rules' }],
+    sections: [
+      { h: 'Game length and time', rules: [
+        '8U–10U: 70 to 75 minutes. 11U–14U: 80 to 85 minutes. 16U–18U: 85 to 90 minutes. The director posts the exact limit and whether you finish the inning or the batter.',
+        'If time expires with the home team batting and ahead, the game ends right then. No pool game is played past its time limit.',
+        'Run rule in every game: 12 runs after 3 innings, 10 after 4, 8 after 5.',
+        'Pool games can tie. Elimination games use the international tiebreaker: last batted out on second, no outs.',
+        'A stopped game counts after 3½ innings with the home team ahead, or 4 full innings.',
+        'Seeding ties: head-to-head (two teams only), fewest runs allowed, run differential (7 a game at most), most runs scored (10 a game at most), coin toss.',
+      ] },
+      { h: 'Lineups and runners', rules: [
+        'Pick one per game: bat nine; nine with a DH; ten with an EH; ten or eleven with an EH and a DH; or bat the whole roster with free defensive substitution.',
+        'Eight players are enough to start. The ninth spot is an automatic out until that player arrives.',
+        'Courtesy runners for the pitcher and catcher: a legal substitute not in the game. When batting the roster it’s the last batted out.',
+        '14U–18U follow the NFHS DP/Flex rule exactly: each player can leave and re-enter once, in the same batting spot. Younger divisions are more flexible, by the director’s posted policy.',
+        'A 9U team can roster up to two 10U players, who can’t pitch. A guest from a higher division can never pitch.',
+      ] },
+      { h: 'Equipment and sliding', rules: [
+        'Bats can carry any recognized fastpitch stamp (USA/ASA, USSSA, NSA, ISF) unless the director posts a shorter list. In the straight-NFHS divisions a bat needs the USA/ASA mark.',
+        'No metal cleats at 8U–12U. At 14U–18U metal is allowed except where the turf, mound or facility bans it.',
+        'At 10U and under, no head-first slides while advancing in a helmet with a face guard, C-flap or chin strap (diving back to a base is fine). First time is a team warning, then the runner is out.',
+      ] },
+      { h: '8U coach pitch', rules: [
+        'Nine or ten defenders; with ten, four are outfielders. Start with nine and finish with at least eight.',
+        'Six pitches or three strikes; a foul on the sixth pitch keeps the at-bat going.',
+        'Seven runs or three outs ends a half inning.',
+        'No bunting, no intentional walks and no slashing. Slap hitting is allowed. Runners stay on the base until the ball crosses the plate.',
+        'The coach pitches from 35 feet. The player pitcher stays in the 10-foot circle until the ball is hit.',
+        'A batted ball that hits the coach by accident is a foul ball. On purpose, the batter is out.',
+      ] },
+      { h: '10U', rules: [
+        'No infield fly rule.',
+        'A slash (fake bunt, then swing) is a dead ball and the batter is out.',
+        'Up to three guest players per team per event.',
+      ] },
+      { h: 'Age, rosters, protests and ejections', rules: [
+        'A player’s age on September 1, 2025 sets her division for the whole 2026 season. Players can play up, never down.',
+        'A player can guest only when her own team isn’t in the event, on up to five teams a season, and can’t play for two teams in the same weekend.',
+        'Protests: $300 cash, before the game ends, on a rule interpretation or player eligibility only.',
+        'An ejected coach or player misses the next game. An ejected parent leaves the park for the event.',
       ] },
     ],
   },
@@ -185,6 +234,83 @@ export const ORGS = [
         'Be ready to play on your field 20 minutes before game time.',
         'No steel cleats on turf, and no sunflower seeds.',
         'Roster and eligibility protests follow the 2026 USSSA rule used in Oklahoma and Texas: protest during the game; a player off the roster is ejected for the tournament and the head coach for that game; an ineligible player means a forfeit and removal.',
+      ] },
+    ],
+  },
+  {
+    id: 'pg', name: 'Perfect Game Softball', short: 'Perfect Game', base: 'NFHS', fallback: 'nfhs',
+    note: 'PG Softball plays the NFHS softball book with the PG addendum below. Perfect Game can change rules for an event, and the online version wins over a printed one.',
+    src: [{ t: 'PG Softball rules addendum', url: 'https://www.perfectgame.org/Events/tournaments/Rules.aspx?event=26041' }],
+    sections: [
+      { h: 'Game length and time', rules: [
+        'Run rule: 10 runs after 3 innings, 8 after 4, 6 after 5. A regulation game is at least 3 innings.',
+        'Pool games tied after 7 innings or the time limit stay tied. Bracket games go to the tiebreaker: the player with the last completed at-bat starts on second.',
+        'C division and 8U: 75-minute games and a 5-run limit per half inning. The game ends at time if the trailing team can’t catch up within the run limit.',
+        'Game time starts after the pre-game meeting, which is 5 minutes before game time. No organized infield or live batting practice.',
+      ] },
+      { h: 'Lineups and runners', rules: [
+        'Roster batting: everyone bats, declared at the pre-game meeting. Traditional: up to two extra players, with or without DP/Flex (so 9, 10 or 11 batters).',
+        'Courtesy runner for the pitcher or catcher. Roster batting: the last completed at-bat. Traditional: an eligible substitute first, then the last completed at-bat. The same player can’t run for both in one half inning.',
+        'A team can’t start with fewer than 8 or drop below 8. In a traditional lineup, two empty spots with no substitute is a forfeit.',
+        'Roster batting: a sick or injured player comes out and the lineup closes up with no out until the team is below nine. An ejected player’s spot is an out every time.',
+        'C division uses roster batting for the whole tournament.',
+      ] },
+      { h: '10U and under (C division) and 8U', rules: [
+        '10U and under: four outfielders allowed, no dropped third strike, no infield fly, and no stealing home. Runners move up one base per pitch on a ball not put in play.',
+        '8U: pitching plate at 35 feet, five pitches or three swinging strikes, no walks, no bunting, no stealing or leading off, and no courtesy runners. The ball is dead when the pitcher has it in the 8-foot circle.',
+      ] },
+      { h: 'Equipment', rules: [
+        'The NFHS non-approved bat list applies. A damaged bat is removed with no penalty. Refusing a bat inspection is a three-year suspension from PG events.',
+        '12U and older use the 12-inch ball; 10U and younger use the 11-inch ball.',
+        'No metal cleats at 12U and younger.',
+        'A batter doesn’t have to avoid a pitch, but if she moves to get hit on purpose it’s a dead ball and the pitch is called a ball or a strike.',
+        'On a head-first slide the torso or arms have to hit the ground before contact with a fielder.',
+      ] },
+      { h: 'Protests and ejections', rules: [
+        'Protests are for player eligibility only: $100 cash, before the next pitch (or before the umpires leave after the game), returned if upheld.',
+        'An ejected coach (other than for an illegal bat) is suspended for the next game played. An ejection in a tournament’s last game carries into the next PG Softball tournament.',
+        'Ejected people leave for the parking lot, out of sight and sound. Refusing can forfeit the game.',
+      ] },
+    ],
+  },
+  {
+    id: 'tg', name: 'Top Gun Softball', short: 'Top Gun', base: 'NFHS', fallback: 'nfhs',
+    note: 'Top Gun-USA Sports (based in Concord, North Carolina) plays NFHS softball rules with the exceptions below. These are the exception rules revised January 2026 for the season that starts September 1, 2026. 8U has a separate rules sheet, and directors can adjust for an event.',
+    src: [{ t: 'Top Gun softball exception rules (2026)', url: 'https://playtopgunsports.com/CustomPageInfo/2026%20SOFTBALL%20EXCEPTION%20RULES.pdf' }],
+    sections: [
+      { h: 'Game length and time', rules: [
+        'Pool games, all ages: one hour, finish the inning, with no new inning after 55 minutes. Pool games can tie. A director can use a strict one-hour limit instead.',
+        'Bracket games: one hour at 8U, 1 hour 15 minutes at 10U through high school, finish the inning, no ties.',
+        'Run rule: 12 runs after 3 innings, 10 after 4, 8 after 5.',
+        'Tiebreaker: each team puts its last recorded out on second base. No courtesy runners during the tiebreaker.',
+        '8U and 10U play six innings; 12U and up play seven.',
+        'Be at the field 45 minutes before game time. The game starts when the plate meeting ends.',
+      ] },
+      { h: 'Lineups and runners', rules: [
+        'Bat nine up to the whole roster. Batters ten and eleven are listed as EPs, with free defensive substitution. The Flex player isn’t used.',
+        'A DH can hit for any one starter (then only nine bat).',
+        'Eight players are enough to start or finish. The ninth spot is an out until that player arrives.',
+        'Batting the whole roster: no substitutions. An ejected player’s spot is an out each time; a player who leaves hurt and isn’t coming back costs one out.',
+        'Courtesy runner for the pitcher or catcher: any player on the roster. If that runner’s turn to bat comes up while she’s on base, it’s an out.',
+        'Intentional walk: the coach tells the umpire and no pitches are thrown.',
+        'An unreported substitute in the batting order is an out on the batter and a warning to the head coach.',
+      ] },
+      { h: 'Pitching and field', rules: [
+        '8U and 10U: 35 feet with the 11-inch ball. 12U: 40 feet with the 12-inch ball. 14U and up: 43 feet with the 12-inch ball. Bases are 60 feet.',
+        'Three mound trips a game. From the fourth trip on, the pitcher comes out.',
+      ] },
+      { h: 'Equipment and safety', rules: [
+        'The NFHS bat rule applies.',
+        'Slinging the bat: one warning per batter, then she’s out.',
+        'Metal cleats only at 14U and up. At 12U and under a player in metal cleats is ejected for that game, and so is her coach (for that game and the next).',
+        '8U through 14U infielders (not the catcher) wear a mouthpiece or a face mask. A warning first, then an ejection if it isn’t fixed.',
+        'Head-first slides are allowed. Malicious contact is an ejection with no substitute, and the player sits the next game.',
+        'A coach can use a one-way device from the dugout to the pitcher and catcher on defense.',
+      ] },
+      { h: 'Age and rosters', rules: [
+        'Age is as of August 31, 2026 for the season that runs September 1, 2026 to August 31, 2027. Only 8U and 10U have a grade exception (3rd grade for 8U, 5th for 10U), with a birth certificate, report card and school letter.',
+        'Rosters are open and have to be online before the team’s first game. A player can’t play for two teams at the same Top Gun event.',
+        'A player who isn’t active on the roster: she and the head coach are ejected, and her spot is an out for the rest of the game.',
       ] },
     ],
   },

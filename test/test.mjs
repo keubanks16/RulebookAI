@@ -26,7 +26,7 @@ for (const org of ASK.softball.orgs) for (const age of ['', ...ASK.softball.ages
 for (const o of sbLib.ORGS) {
   assert(ASK.softball.orgs.includes(o.id), 'softball org not on the Ask list: ' + o.id);
   if (o.parent) assert(sbLib.ORGS.some((x) => x.id === o.parent), 'missing parent for ' + o.id);
-  if (o.state) assert(STATES.some((x) => x.id === o.state), 'unknown state on ' + o.id);
+  for (const st of o.states || (o.state ? [o.state] : [])) assert(STATES.some((x) => x.id === st), 'unknown state on ' + o.id);
   assert(o.sections.length && o.sections.every((x) => x.h && x.rules.length), o.id);
 }
 assert.deepEqual(sbLib.ORGS.filter((o) => o.state === 'TX').map((o) => o.id), ['tctx', 'txglory', 'afinvite', 'igam', 'usssatx']);
@@ -37,7 +37,20 @@ assert.equal(sb.division(sb.clean({ org: 'usssa', age: '16U', pitch: 'coach' }))
 assert.equal(sb.clean({ org: 'tl', age: '9U' }).org, 'other'); // a baseball org is not a softball org
 assert.equal(sb.orgName('alliance'), 'Alliance Fastpitch');
 const bbLib = await import('../public/rules/baseball.js');
-assert.deepEqual(bbLib.ORGS.filter((o) => o.state === 'GA').map((o) => o.id), ['tl', 'sga']);
+const inSt = (lib, st) => lib.ORGS.filter((o) => (o.states || [o.state]).includes(st)).map((o) => o.id);
+assert.deepEqual(inSt(bbLib, 'GA'), ['tl', 'sga', 'gs', 'usssaga']);
+assert.deepEqual(inSt(bbLib, 'TN'), ['gs', 'g7']);
+assert.deepEqual(inSt(sbLib, 'AL'), ['gsfp']);
+assert.equal(STATES.length, 50);
+for (const o of bbLib.ORGS) {
+  if (o.id !== 'smart') assert(ASK.baseball.orgs.includes(o.id), 'baseball org not on the Ask list: ' + o.id);
+  if (o.parent) assert(bbLib.ORGS.some((x) => x.id === o.parent), 'missing parent for ' + o.id);
+  for (const st of o.states || (o.state ? [o.state] : [])) assert(STATES.some((x) => x.id === st), 'unknown state on ' + o.id);
+  assert(o.sections.length && o.sections.every((x) => x.h && x.rules.length), o.id);
+}
+assert(e.buildPrompt(e.clean({ org: 'gsms', age: '10U' }), 'A play happened here.', '').includes('Grand Slam Sports Tournaments rules (Grand Slam Mississippi plays under these)'));
+assert(e.buildPrompt(e.clean({ org: 'usssaga', age: '10U' }), 'A play happened here.', '').includes('does NOT use the NFHS book'));
+
 assert.equal(e.clean({ org: 'x', age: '14U', pitch: 'coach' }).pitch, '');
 assert.equal(e.division(e.clean({ org: 'tl', age: '8U', pitch: 'coach' })), '8U, coach pitch division');
 assert.equal(e.division(e.clean({ org: 'tl', age: '9U', pitch: 'coach' })), '9U, kid pitch division');

@@ -148,24 +148,24 @@ async function loadLib() {
 // ---------- Rules by state ----------
 // A rules entry with a state shows under that state; entries without one are national.
 const orgOf = (id) => (S.lib && S.lib.ORGS.find((x) => x.id === id)) || null;
-const stateOf = (id) => { const o = orgOf(id); return (o && o.state) || ''; };
-const inState = (id) => !S.state || !stateOf(id) || stateOf(id) === S.state;
-const statesHere = () => { if (!S.lib) return []; const have = new Set(S.lib.ORGS.map((o) => o.state).filter(Boolean)); return STATES.filter((x) => have.has(x.id)); };
+const statesOf = (id) => { const o = orgOf(id); return !o ? [] : o.states || (o.state ? [o.state] : []); };
+const isMine = (id) => !!S.state && statesOf(id).includes(S.state);
+const inState = (id) => !S.state || !statesOf(id).length || isMine(id);
 const stateName = (id) => (STATES.find((x) => x.id === id) || {}).name || id;
 const libIds = () => (S.lib ? S.lib.ORGS.map((o) => o.id).concat(['nfhs'], S.lib.OBR ? ['obr'] : []) : []);
 // Keeps the picked sport's tournament, age and state valid after a sport or state change.
 function fixPicks() {
   const c = cfgAsk(), f = S.form;
-  if (S.lib && S.state && !statesHere().some((x) => x.id === S.state)) { S.state = ''; store.set('state', ''); }
+  if (S.state && !STATES.some((x) => x.id === S.state)) { S.state = ''; store.set('state', ''); }
   const orgs = S.lib ? c.orgs.filter(inState) : c.orgs;
-  if (!orgs.includes(f.org)) f.org = orgs.includes('usssa') && !S.state ? 'usssa' : orgs[0];
+  if (!orgs.includes(f.org)) f.org = orgs.includes('usssa') ? 'usssa' : orgs[0];
   if (!c.ages.includes(f.age)) f.age = '';
   if (!c.pitchAges.includes(f.age)) f.pitch = '';
   const ids = libIds().filter(inState);
-  if (ids.length && !ids.includes(S.libOrg)) S.libOrg = ids.includes('usssa') && !S.state ? 'usssa' : ids[0];
+  if (ids.length && !ids.includes(S.libOrg)) S.libOrg = ids.includes('usssa') ? 'usssa' : ids[0];
 }
 function stateSelect() {
-  const list = statesHere(); if (!list.length) return '';
+  const list = STATES;
   return `<label class="f">State<select data-state="1"><option value="">All states</option>${list.map((x) => `<option value="${x.id}" ${S.state === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>`;
 }
 
@@ -232,7 +232,8 @@ function orgOptions(c, f) {
   const opt = (o) => `<option value="${o}" ${f.org === o ? 'selected' : ''}>${esc(orgLabel(o))}</option>`;
   const orgs = c.orgs.filter(inState);
   if (!S.state) return orgs.map(opt).join('');
-  const mine = orgs.filter((o) => stateOf(o) === S.state), rest = orgs.filter((o) => stateOf(o) !== S.state);
+  const mine = orgs.filter(isMine), rest = orgs.filter((o) => !isMine(o));
+  if (!mine.length) return rest.map(opt).join('');
   return `<optgroup label="${esc(stateName(S.state))} tournaments">${mine.map(opt).join('')}</optgroup><optgroup label="National rule books">${rest.map(opt).join('')}</optgroup>`;
 }
 function viewAsk() {
@@ -296,14 +297,14 @@ function viewLibrary() {
   const ids = libIds().filter(inState);
   const name = (id) => id === 'nfhs' ? (S.sport === 'softball' ? 'NFHS Softball' : 'NFHS') : id === 'obr' ? 'MLB (OBR)' : (orgOf(id) || {}).short || orgLabel(id);
   const chip = (id) => `<button class="chip" data-act="libOrg" data-v="${id}" aria-pressed="${S.libOrg === id}">${esc(name(id))}</button>`;
-  const mine = ids.filter((id) => S.state && stateOf(id) === S.state), rest = ids.filter((id) => !mine.includes(id));
+  const mine = ids.filter(isMine), rest = ids.filter((id) => !mine.includes(id));
   const chips = S.state
-    ? `<div><span class="lbl">${esc(stateName(S.state))} tournaments</span><div class="chips wrap" role="group" aria-label="${esc(stateName(S.state))} tournaments">${mine.map(chip).join('')}</div></div>
+    ? `${mine.length ? `<div><span class="lbl">${esc(stateName(S.state))} tournaments</span><div class="chips wrap" role="group" aria-label="${esc(stateName(S.state))} tournaments">${mine.map(chip).join('')}</div></div>` : `<section class="card row" style="justify-content:space-between"><div style="flex:1;min-width:180px"><b>No ${esc(stateName(S.state))} tournaments here yet</b><div class="small muted">The national rule books below still apply. Know one we should add?</div></div><button class="btn sm dark" data-act="suggest">Suggest rules</button></section>`}
   <div><span class="lbl">National rule books</span><div class="chips wrap" role="group" aria-label="National rule books">${rest.map(chip).join('')}</div></div>`
     : `<div class="chips" role="group" aria-label="Rule book">${ids.map(chip).join('')}</div>`;
   return `<h2>Rules library</h2><p class="sub">Plain-language summaries, free to browse. Updated ${esc(S.lib.UPDATED || '')}.</p>
   <div class="stack">${sportChips()}
-  ${statesHere().length ? `<section class="card stack" style="gap:6px">${stateSelect()}<div class="small muted">Pick a state to see its tournaments. National rule books always show.</div></section>` : ''}
+  <section class="card stack" style="gap:6px">${stateSelect()}<div class="small muted">Pick a state to see its tournaments. National rule books always show.</div></section>
   ${chips}
   <input type="search" id="libq" placeholder="Search these rules (try “time limit” or “${S.sport === 'softball' ? 'run rule' : 'balk'}”)" value="${esc(S.libQ)}" aria-label="Search the rules">
   <div class="stack" id="libres">${libResults(S.libOrg, S.libQ)}</div>
@@ -540,7 +541,7 @@ document.addEventListener('click', (ev) => {
 document.addEventListener('input', (ev) => {
   const el = ev.target;
   if (el.id === 'libq') { S.libQ = el.value; const box = $('#libres'); if (box) box.innerHTML = libResults(S.libOrg, S.libQ); return; }
-  if (el.dataset && el.dataset.state) { S.state = el.value; store.set('state', S.state); if (S.state) { const first = (S.lib ? S.lib.ORGS : []).find((o) => o.state === S.state); if (first) { S.libOrg = first.id; if (cfgAsk().orgs.includes(first.id)) S.form.org = first.id; } } fixPicks(); store.set('libOrg', S.libOrg); store.set('form', { org: S.form.org, age: S.form.age, pitch: S.form.pitch }); render(); return; }
+  if (el.dataset && el.dataset.state) { S.state = el.value; store.set('state', S.state); if (S.state) { const first = (S.lib ? S.lib.ORGS : []).find((o) => isMine(o.id)); if (first) { S.libOrg = first.id; if (cfgAsk().orgs.includes(first.id)) S.form.org = first.id; } } fixPicks(); store.set('libOrg', S.libOrg); store.set('form', { org: S.form.org, age: S.form.age, pitch: S.form.pitch }); render(); return; }
   const k = el.dataset && el.dataset.bind; if (!k) return;
   S.form[k] = el.value;
   store.set('form', { org: S.form.org, age: S.form.age, pitch: S.form.pitch });

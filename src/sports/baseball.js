@@ -35,7 +35,9 @@ export function buildPrompt(c, situation, call) {
     : fb === 'nfhs' ? o.name + '. ' + o.name + ' uses the NFHS rules book with its own changes on top; the NFHS book covers anything the tournament rules do not.'
     : fb === 'obr' ? o.name + '. ' + o.name + ' does NOT use the NFHS book. Its rule book is built on MLB\'s Official Baseball Rules (OBR), and anything the USSSA book and the event sheet do not cover goes by OBR. Do not apply NFHS-only rules (for example the NFHS force-play slide rule, the immediate dead-ball balk, or NFHS conference counts); use the OBR version and say so.'
     : o.name + '. ' + o.name + ' posts rules per event and which rule book they fall back on varies. Give the ruling under the common youth-tournament reading, note where NFHS and OBR would differ, and tell the coach to check the event sheet for which book applies.';
+  const parent = o && o.parent ? lib.ORGS.find((x) => x.id === o.parent) : null;
   const refs = (o ? '# ' + o.name + ' rules\n' + fmt(o.sections) + '\n' : '')
+    + (parent ? '# ' + parent.name + ' rules (' + o.name + ' plays under these)\n' + fmt(parent.sections) + '\n' : '')
     + (fb === 'obr' ? '# Where OBR differs from NFHS\n' + fmt(lib.OBR) + '\n'
       : fb === 'unknown' ? '# NFHS rules\n' + fmt(lib.NFHS) + '\n# Where OBR differs from NFHS\n' + fmt(lib.OBR) + '\n'
       : '# NFHS rules\n' + fmt(lib.NFHS) + '\n')

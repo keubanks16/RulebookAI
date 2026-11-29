@@ -2,6 +2,10 @@
 // rules and of the NFHS (high school) rules most tournaments fall back on. These are summaries
 // written for coaches, not the official text. Each organization links to its own rules, and
 // tournament directors can change rules for an event, so the clipboard rules at the field win.
+//
+// An entry with `state` (or `states: [...]` for a regional organization) shows under those states;
+// entries without one are national and always show. An entry with `parent` plays under another
+// entry's rules: the parent's rules show with it and go to the AI with it.
 
 export const UPDATED = 'November 2026';
 
@@ -266,6 +270,283 @@ export const ORGS = [
       ] },
       { h: 'Rainouts', rules: [
         'Refunds if weather ends the event: 66% after one game played, 33% once a second game has started, nothing once a third game has started.',
+      ] },
+    ],
+  },
+  {
+    id: 'pbr', name: 'Prep Baseball (PBR)', short: 'PBR', base: 'NFHS', fallback: 'nfhs',
+    note: 'Prep Baseball Report tournaments play NFHS rules with the PBR changes below. PBR and the on-site director can change rules for an event, so check the event’s own rules before it starts.',
+    src: [{ t: 'PBR tournament playing rules', url: 'https://prepbaseballreport.com/Rules' }],
+    sections: [
+      { h: 'Game length and time', rules: [
+        '9U–12U: 1 hour 45 minutes (46/65 fields for 9U–10U, 50/70 for 11U–12U). 13U and up: 2 hours. 13U plays 54/80 or 60/90 depending on the event.',
+        'Pool play is a strict limit: no new inning after time. A pool game still tied after regulation (6 innings at 12U and under, 7 at 13U and up) ends in a tie, and each team gets half a win and half a loss.',
+        'Playoff games keep the 2-hour limit, except championship games.',
+        'Mercy rule: 15 runs after 3 innings, 10 after 4, 8 after 5.',
+        'Playoff extra innings: last batter from the previous inning starts on second, the inning starts with one out, and every hitter starts with a 1-1 count. Semifinals and championships play regular extra innings unless the director switches after two.',
+        'A game is complete after 4 innings of a 6-inning game (3½ if the home team leads) or 5 of a 7-inning game (4½ if the home team leads).',
+      ] },
+      { h: 'Lineups and runners', rules: [
+        'Nine hitters, ten with an EH, or eleven with an EH and an XH, each with or without a DH. 13U and under can also bat the whole roster.',
+        'Once the first pitch is thrown, the number of batters is locked for the game.',
+        'The pitcher can be listed as P/DH and stay in the lineup as the DH after leaving the mound.',
+        'Courtesy runners for the pitcher or catcher at any time: a legal substitute, or the last batter out in a continuous lineup. One player can run for both.',
+        'A game can start with 8 players; the ninth spot is an automatic out. Seven or fewer is a forfeit.',
+        'Intentional walk: the coach tells the umpire, no pitches are thrown.',
+        '“Skunk in the outfield”: a runner on first can’t back up into the outfield to create his own path. First time is a team warning; after that the runner is out.',
+      ] },
+      { h: 'Pitching', rules: [
+        'Balks: 14U and up use the pro rule (the ball stays live). 13U and under use the NFHS rule (dead ball).',
+        'A pickoff move from the third-base side to first is illegal.',
+        'Pitch counts follow Pitch Smart as guidelines only. Officials don’t enforce them, and pitch limits can’t be protested.',
+        'Mound visits: the rules page gives two versions (a third conference removes the pitcher; a second conference in an inning removes the pitcher). Ask the director which applies.',
+      ] },
+      { h: 'Bats', rules: [
+        '12U and under: BPF 1.15 at most, with a USSSA or USA stamp.',
+        '13U: BPF 1.15 or BBCOR, no lighter than -8.',
+        '14U–18U: BBCOR only. Some events are wood bat only.',
+        'Illegal bat: the batter is out and runners can’t advance. A third infraction ejects the head coach for the rest of the tournament.',
+      ] },
+      { h: 'Age, rosters, protests and ejections', rules: [
+        'Age is as of May 1. 9U–14U can use the grade exception (3rd grade for 9U up through 8th grade for 14U). 14U and up can also qualify by graduation year.',
+        'A player can’t play for more than one team in the same division. Carry birth certificates or transcripts.',
+        'Protests: rule misapplications only, never judgment calls or pitch limits. $200 cash, filed before the next pitch (or before the umpires leave after the game), returned if upheld.',
+        'An ejected person is out for the rest of that game and has to leave the complex. In a continuous lineup an ejected player’s spot is an out.',
+        'A forfeit is scored 7–0, and a team that forfeits a pool game can’t advance to the championship bracket.',
+      ] },
+    ],
+  },
+  {
+    id: 'gs', name: 'Grand Slam Sports Tournaments', short: 'Grand Slam', states: ['AL', 'AZ', 'AR', 'CA', 'FL', 'GA', 'IL', 'IN', 'KS', 'KY', 'LA', 'MS', 'MO', 'NY', 'NC', 'OH', 'SC', 'TN', 'TX', 'VA', 'WY'], base: 'NFHS', fallback: 'nfhs',
+    note: 'Grand Slam plays NFHS rules with the exceptions below for 9U–15U; 16U and 18U play straight NFHS. State directors can change these rules for their state, so check your state’s Grand Slam page and the event sheet. These are the 2025/2026 rules.',
+    src: [{ t: 'Grand Slam baseball rules (2025/2026)', url: 'https://grandslamtournaments.com/baseball/2025-2026-grand-slam-rules' }],
+    sections: [
+      { h: 'Game length and time', rules: [
+        '8U–10U: 6 innings or 1:30. 11U–12U: 6 innings or 1:40. 13U–18U: 7 innings or 1:45. There’s no drop-dead time, and state directors can set their own limits.',
+        'If time expires with the home team batting and ahead, the game is over right then.',
+        'From June 1 through August championship games have no time limit unless the state director sets one. The rest of the year the division limit applies to every game.',
+        'Mercy rule in every game: 12 runs after 3 innings, 10 after 4, 8 after 5.',
+        'Pool games can tie. Elimination games use the international tiebreaker: last batted out on second, no outs.',
+        'A stopped game counts after 3½ innings with the home team ahead, or 4 full innings.',
+        'Seeding ties: head-to-head (two teams only), fewest runs allowed, run differential (7 a game at most), most runs scored (10 a game at most), coin toss.',
+        'Forfeits count as 0 runs scored, 10 allowed and a -7 differential for seeding. A team that no-shows is seeded last.',
+      ] },
+      { h: 'Pitching limits', rules: [
+        'Regular weekend events: 8 innings for 9U–12U and 10 innings for 13U–15U. World Series events: 14 innings for 9U–15U. No limit at 16U and 18U.',
+        'Per day, in any event: 6 innings for 8U kid pitch through 12U, and 7 innings for 13U and 14U. The daily cap doesn’t raise the event total.',
+        '7U/8U kid pitch: 6 innings for the weekend, counted by thirds (10 for the week at a World Series).',
+        'Using an illegal pitcher or player forfeits that game only.',
+      ] },
+      { h: 'Lineups and runners (9U–15U)', rules: [
+        'Five choices: bat nine; nine with a DH; bat ten with an EH; ten or eleven with an EH and a DH; or bat the whole roster with free defensive substitution.',
+        'A team needs eight players to start. The ninth spot is an automatic out until that player arrives; dropping below eight is a forfeit.',
+        'If a batter can’t hit and there’s no substitute, the spot is an out. A player who is done for the event can be dropped from the lineup without penalty.',
+        'Courtesy runners for the pitcher and catcher: a legal substitute not in the game (a starter who can still re-enter counts). When batting the roster, it’s the last batter out.',
+        'Fake bunt then swing (9U–13U) is an out, even with no contact.',
+        'Head-first slides while advancing aren’t allowed at 12U and under for a player whose helmet has a face guard, C-flap or chin strap. First time is a team warning, then the player is out.',
+      ] },
+      { h: '7U/8U coach pitch', rules: [
+        'Nine or ten defenders. With ten, four play the outfield.',
+        'Six pitches or three strikes. A foul on the sixth pitch keeps the batter alive. No bunting and no intentional walks.',
+        'Seven runs or three outs ends a half inning.',
+        'A 30-foot arc in front of home plate: the ball has to cross it to be fair, and fielders stay behind it until the ball is hit.',
+        'The coach pitches from 40 feet with a foot in the 10-foot circle. The player pitcher stays in the circle until the ball is hit.',
+        'A batted ball that hits the coach by accident is a foul ball. If it’s on purpose, the batter is out.',
+        'The umpire calls time when the lead runner stops or an infielder has the ball.',
+      ] },
+      { h: '7U/8U kid pitch', rules: [
+        'Seven runs per inning at most. No infield fly, no dropped third strike, and no balks.',
+        'Runners can steal but have to stay on the base until the ball reaches the plate. Leaving early is a dead ball and a no pitch.',
+        'A runner on third scores only on a batted ball or a bases-loaded walk.',
+      ] },
+      { h: 'Bats and equipment', rules: [
+        'Wood and BBCOR bats are legal. Other bats need the 1.15 BPF stamp (or BESR).',
+        '8U–12U: no weight-to-length limit. 13U: -5 with the 1.15 BPF stamp, or -3 BBCOR. 14U–18U: -3 only.',
+        'A player playing up uses the bat for the division he’s playing in. A grade-exception player uses the bat for his own age.',
+        'Steel spikes only at 13U and up.',
+        'Fields: 8U kid pitch 40/60, 9U–10U 46/65, 11U–12U 50/70, 13U 54/80 or 60/90 (director’s choice), 14U and up 60/90.',
+      ] },
+      { h: 'Age, rosters, protests and ejections', rules: [
+        'Age cutoff is May 1, with two grade exemptions per team (a player in the matching grade who turns the next age before May 1). Home-schooled players can’t use the grade exemption under the national rules.',
+        'A player can’t play for two teams in the same Grand Slam event or on the same weekend, and can guest on up to five teams a season.',
+        'Protests: $300 cash, rule interpretations or player eligibility only, before the game officially ends.',
+        'A coach or player who is ejected also sits out the team’s next game. An ejected parent leaves the park for the rest of the event.',
+        'Coaches cross the foul line only for a mound visit or an injured player. Arguing on the field is a warning and dugout restriction, then an ejection.',
+        'Home team by coin toss in pool play; the higher seed is home in elimination games. Each team supplies two new baseballs a game.',
+      ] },
+    ],
+  },
+  {
+    id: 'gsms', name: 'Grand Slam Mississippi', state: 'MS', parent: 'gs', base: 'NFHS', fallback: 'nfhs',
+    note: 'Rules posted on Grand Slam’s Mississippi page. They sit on top of Grand Slam’s national rules and may differ from them.',
+    src: [{ t: 'Grand Slam Mississippi', url: 'https://grandslamtournaments.com/baseball/Regions/mississippi' }],
+    sections: [
+      { h: 'Mississippi rules', rules: [
+        'Time limits: 8U 50 minutes; 9U–12U 1 hour 20 minutes; 13U 1 hour 30 minutes; 14U 1 hour 40 minutes.',
+        'A timeout called in the last 5 minutes stops the clock until the umpire restarts it.',
+        'Run rule: 12 runs after 3 innings, 10 after 4, 8 after 5.',
+        'Extra innings start with the bases loaded and one out, using the last three batters from the inning before.',
+        '9U A has a 6-run limit per inning in pool and bracket play.',
+        'A pickoff move from third to first is legal.',
+        'Only the starting pitcher can come back to pitch, and only once.',
+        'Head-first slides are legal unless the player (12 and under) wears a face mask, C-flap or chin strap. First time is a team warning, the second is an out.',
+        'A 14U grade-exception player playing 13U uses a -3 bat. A 13U grade-exception player playing 12U uses a -5 or -3.',
+        'Teams can’t add a guest player from a higher classification; an ineligible guest is a forfeit.',
+        'Catchers wear a helmet that covers the ears.',
+      ] },
+    ],
+  },
+  {
+    id: 'gsla', name: 'Grand Slam Louisiana', state: 'LA', parent: 'gs', base: 'NFHS', fallback: 'nfhs',
+    note: 'Rules from a Grand Slam Louisiana event page. NFHS rules apply with Grand Slam Louisiana’s exceptions, which are on the scorecard and the state site, so check the event sheet.',
+    src: [{ t: 'A Grand Slam Louisiana event page', url: 'https://grandslamtournaments.com/baseball/Events/Details/4084/rising-stars-challenge' }],
+    sections: [
+      { h: 'Louisiana rules', rules: [
+        'Home-schooled players can be grade-exemption players (a Louisiana-only rule).',
+        'Pitching is tracked by innings, not pitch counts. Confirm the score and your pitchers’ innings before signing the game card.',
+        '9U modified rules (A and AA only): 6 innings per weekend for a pitcher, counted by thirds; the mound is at 46 feet; balks aren’t called.',
+      ] },
+    ],
+  },
+  {
+    id: 'g7', name: 'Game 7 Baseball', short: 'Game 7', states: ['IL', 'KY', 'MO', 'TN'], base: 'NFHS', fallback: 'nfhs',
+    note: 'Game 7 plays its own rule book, with the NFHS book covering anything it doesn’t list. State directors can add rules for their area (Tennessee has its own rule book, and 13U plays 54/80 in Missouri and 60/90 in Tennessee), so check with your state director.',
+    src: [{ t: 'Game 7 official baseball rules', url: 'https://game7baseball.com/baseball/game-7-baseball-official-baseball-rules' }],
+    sections: [
+      { h: 'Game length and time', rules: [
+        '6U–8U coach pitch and 7U/8U machine pitch: 6 innings or 1:20. 8U player pitch and 9U–12U: 6 innings or 1:30. 13U–18U: 7 innings or 1:40.',
+        'No new inning after the limit. If time expires with the home team batting and ahead, the game ends.',
+        'Championship games get more time when they’re the last game on the field: 2 hours at 13U–18U, 1:45 at 9U–12U, 1:30 at 6U–8U.',
+        'Run rule: 12 runs after 3 innings, 10 after 4, 8 after 5.',
+        'Pool games can tie. Bracket games play extra innings with the last out on second base and no outs.',
+        'Seeding ties: head-to-head (two teams only), runs allowed, run differential (7 a game at most), Game 7 points, coin toss.',
+      ] },
+      { h: 'Pitching', rules: [
+        'Innings, counted by thirds. 8U–12U: 6 in a day, 8 over three days, and no more than 4 in a day to pitch the next day. 13U–14U: 7 in a day, 10 over three days, and no more than 5 to pitch the next day.',
+        'A pitcher who throws three days in a row rests the next day. A pitcher who records no outs is still charged a third of an inning.',
+        'Once a pitcher is taken off the mound he can’t pitch again in that game. A second visit to the same pitcher in an inning removes him.',
+        'First pitching violation: the pitcher comes out, and the coach is ejected and suspended a game. A second one is a forfeit.',
+        'Balks: none at 8U player pitch; one warning per pitcher at 9U A/AA; no warnings at 9U AAA and up. A move from third to first is a balk.',
+        'Intentional walks can be requested without throwing a pitch (not in machine or coach pitch).',
+      ] },
+      { h: 'Lineups and runners (9U–18U)', rules: [
+        'Bat nine; nine with a DH; ten with an EH; or the whole roster with free defensive substitution. No lineup changes after the card is turned in.',
+        'A starter can re-enter once in his original spot. A substitute who comes out can’t return.',
+        'A team can start with 8 and takes an out in the ninth spot. Below 8 is a forfeit.',
+        'Courtesy runner for the pitcher or catcher at any time: a player not in the lineup, or the last recorded out when batting the roster.',
+        'Fake bunt then swing (a slash) is a dead ball and the batter is out.',
+      ] },
+      { h: '9U A/AA', rules: [
+        'Runners can steal second and third but not home, and can’t score on a wild pitch, passed ball or a throw back to the pitcher.',
+        'No dropped third strike. The infield fly rule is on.',
+        'Seven runs per half inning at most; the sixth inning is unlimited.',
+        'Regular baseball rules after June 1. 9U AAA, Major and Open play regular rules all year.',
+      ] },
+      { h: 'Coach pitch, machine pitch and 8U player pitch', rules: [
+        'Coach pitch (6U–8U) and machine pitch (7U/8U): ten defenders with four outfielders, six pitches or three swinging strikes, no bunting, no walks, no infield fly, no leads or steals, and seven runs per half inning (sixth inning unlimited).',
+        'A batted ball that hits the pitching coach is a dead ball and no pitch. One that hits the machine is dead: the batter gets first and runners move up one.',
+        '8U player pitch: nine defenders, five runs per half inning (sixth unlimited), no balks, no infield fly, no dropped third strike, no leads or steals.',
+        'Courtesy runner: catcher only in coach and machine pitch; pitcher or catcher at 8U player pitch. It’s the last batted out.',
+      ] },
+      { h: 'Bats and equipment', rules: [
+        '7U–12U: any baseball bat with the 1.15 BPF stamp, or wood. 13U: -8, -5 or -3. 14U: -5 or BBCOR -3. 15U and up: BBCOR -3 only.',
+        'Black Emerald bats are banned.',
+        'Illegal bat: the defense has to appeal during the at-bat. The batter is out and runners go back.',
+        'No metal cleats at 6U–12U, or on portable mounds and turf.',
+        'One-way signal devices from the dugout are allowed. Live audio is only for the catcher and a coach.',
+      ] },
+      { h: 'Age, rosters, protests and ejections', rules: [
+        'Age cutoff is May 1, with a grade exception (two per roster) and proof of grade.',
+        'Roster limit is 15. A player can be on more than one Game 7 roster but can’t play for two teams in the same event on the same weekend.',
+        'Rule protests: $200 cash, before the next pitch, never on judgment calls. Roster protests: $200 cash, before the end of the third inning.',
+        'A forfeit is 6–0 or 7–0, and a team that forfeits can’t play in the bracket.',
+        'Up to four coaches in the dugout. An ejected coach, parent or fan can be suspended a game or the rest of the tournament and has to stay 300 feet away.',
+      ] },
+    ],
+  },
+  {
+    id: 'dyn', name: 'Dynamic Baseball', states: ['NC', 'VA'], base: 'NFHS', fallback: 'nfhs',
+    note: 'Dynamic Baseball plays NFHS rules with the exceptions below. Its rules page doesn’t list its states, so it’s filed under North Carolina and Virginia; check the event page. The page doesn’t cover pitching limits, mound visits or protests.',
+    src: [{ t: 'Dynamic tournament rules', url: 'https://dynamicbaseball.org/tournament-rules' }],
+    sections: [
+      { h: 'Game length and time', rules: [
+        'Pool and consolation games: no new inning after 1 hour 50 minutes, no extra innings, and games can end in a tie.',
+        'Playoff games: no new inning after 2 hours. A game tied after 7 innings goes to a tiebreaker inning with the bases loaded and one out.',
+        'Championship games have no time limit.',
+        'Run rule: 12 runs after 3 innings, 10 after 4, 8 after 5.',
+        'Pool tiebreakers: head-to-head, fewest runs allowed, most runs scored, fewest runs allowed in the first game, coin flip.',
+        'Home team by coin flip in pool play; the higher seed is home in the playoffs.',
+      ] },
+      { h: 'Lineups, runners and bats', rules: [
+        'Teams can bat up to 11 using an EH and an XH. A DH can be used under the NFHS rule.',
+        'Courtesy runners for the pitcher and catcher only: a player not in the game, or the last out if there’s no substitute.',
+        'A player can’t play for more than one team in the same age division; doing it forfeits that team’s games.',
+        '14U teams play in the 15U/14U division.',
+        'Metal bats in summer and fall events starting in 2026 (the Dynamic National and World Championships are the exception). 13U uses -5 or -3.',
+      ] },
+    ],
+  },
+  {
+    id: 'usssaga', name: 'USSSA Georgia', state: 'GA', parent: 'usssa', base: 'USSSA rule book', fallback: 'obr',
+    note: 'Georgia’s USSSA baseball page posts the South Georgia USSSA rules below on top of the national USSSA rule book. Area directors can set stricter bat rules at 13U and 14U if the event page says so.',
+    src: [{ t: 'USSSA Georgia baseball rules page', url: 'https://gabaseball.usssa.com/rules' }],
+    sections: [
+      { h: 'South Georgia USSSA rules', rules: [
+        'Time limits, one-day events: 8U 1:00; 9U–high school 1:30 in pool play and 1:45 in bracket play.',
+        'Championship games: 1:00 at 8U and 1:45 at 9U and up in one-day events; 1:15 at 8U and 2:00 at 9U and up in two-day events.',
+        'Teams can bat as many as they like, with a minimum of 10 hitters at 8U and 9 at 9U and up. A team can start with 8 and doesn’t take an out for the missing spot.',
+        'No bunting at 8U.',
+        '9U plays modified or closed bases. Modified: a line 10 feet past each base; runners can go to the line before the pitch, and the ball is live once it crosses the plate. Closed: no line, and the runner keeps a foot on the base.',
+        'AA events: no dropped third strike and no infield fly.',
+        '14U hitters use a -3 BBCOR or wood bat.',
+      ] },
+      { h: 'National changes the page calls out', rules: [
+        'Courtesy runner for the pitcher or catcher: the most recent batter put out. Before the first out of the first inning it’s the batter furthest from coming to bat who isn’t the pitcher or catcher.',
+        'From the start of the fall season through December 31, teams can use unlimited guest players.',
+        'A team that forfeits is placed last in qualifiers, state tournaments and World Series events.',
+      ] },
+    ],
+  },
+  {
+    id: 'usssafl', name: 'USSSA Florida', state: 'FL', parent: 'usssa', base: 'USSSA rule book', fallback: 'obr',
+    note: 'Florida USSSA baseball posts supplemental rules by event on top of the national USSSA rule book. The ones below come from two Florida event pages, and a tournament official can change any time limit, so check your event’s page.',
+    src: [{ t: 'Easton Elite World Series rules', url: 'https://flbaseball.usssa.com/easton-elite-world-series-rules/' }, { t: 'Clearwater Global supplemental rules', url: 'https://flbaseball.usssa.com/clearwater-global-supplimental-rules' }, { t: 'Florida 8U machine pitch rules', url: 'https://flbaseball.usssa.com/florida-state-8u-machine-pitch-rules/' }],
+    sections: [
+      { h: 'Florida rules', rules: [
+        'Ejections: a manager, coach or parent ejected from a game at a Florida USSSA event is out of the team’s next scheduled game in that event, and Florida USSSA can suspend longer.',
+        'Time limits on Florida event pages: 9U–12U 1:40; 8U 1:15 or 1:30; 13U–14U 1:45 or 1:50, depending on the event. Be ready to play 30 minutes early.',
+        'Pool games can tie. Bracket games use the tiebreaker: the last batter out starts on second with no outs.',
+        'Lineups (9U–13U): nine; nine with a DH; ten with an EH; ten with a DH and an EH; or everyone present. The lineup is set before the game and used all game.',
+        'Have a paper copy of every player’s birth certificate. Digital images aren’t accepted.',
+        'No metal cleats on turf complexes.',
+        '8U machine pitch: no 20-foot fair-ball arc, and teams can bat 10, 11, 12 or the whole roster.',
+      ] },
+      { h: 'Pitching reminders on Florida event pages', rules: [
+        'Most in one day: 6 innings for 8U–12U, 7 for 13U–14U. Most over any three days: 8 innings.',
+        'More than 3 innings in a day means a day of rest. Nobody pitches more than three days in a row, and a day of rest doesn’t reset the three-day total.',
+        'A pitcher who comes off the mound can’t pitch again in that game.',
+        'It’s only a violation once an out is recorded over the limit.',
+      ] },
+    ],
+  },
+  {
+    id: 'usssala', name: 'USSSA Louisiana All State', short: 'USSSA Louisiana', state: 'LA', parent: 'usssa', base: 'USSSA rule book', fallback: 'obr',
+    note: 'Louisiana USSSA’s All State events have their own rules, with a playing-time rotation. Anything not covered goes by the USSSA national rules.',
+    src: [{ t: 'USSSA Louisiana All State rules', url: 'https://labaseball.usssa.com/all-state-rules/' }],
+    sections: [
+      { h: 'Games', rules: [
+        'No new inning after 1:15 at 8U (six innings) or 1:40 at 9U–12U (six innings). 13U–14U play seven innings; the page gives the limit as both 1:40 and 1:45, so ask the director.',
+        'Pool games can tie, with the home team by coin flip. Live-arm pool games have a six-run limit per half inning; bracket play has none.',
+        'Bracket games need a winner: a game tied when time expires starts each extra inning with the bases loaded and no outs.',
+        'The higher seed is home in the bracket, and the unbeaten team is home in the championship.',
+        'Fields: 8U 60-foot bases; 9U–10U 46/65; 11U–12U 50/70; 13U–14U Open 60/90.',
+      ] },
+      { h: 'Lineups and playing time', rules: [
+        'Continuous batting order with free defensive substitution.',
+        'Players who don’t start game one start game two, and nobody starts a third game until everyone has started two.',
+        'Nobody sits two innings in a row or sits a second time until everyone has sat once, and every player plays at least two innings on defense each game. Pitchers and catchers are exempt.',
+        'Playing-time violations: a warning to the manager, then ejection for that game, then removal from the event.',
+        'An ejected player’s spot is an automatic out. An injured batter’s spot is skipped unless the team drops below nine.',
       ] },
     ],
   },
