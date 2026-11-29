@@ -38,9 +38,15 @@ assert.equal(sb.clean({ org: 'tl', age: '9U' }).org, 'other'); // a baseball org
 assert.equal(sb.orgName('alliance'), 'Alliance Fastpitch');
 const bbLib = await import('../public/rules/baseball.js');
 const inSt = (lib, st) => lib.ORGS.filter((o) => (o.states || [o.state]).includes(st)).map((o) => o.id);
-assert.deepEqual(inSt(bbLib, 'GA'), ['tl', 'sga', 'gs', 'usssaga']);
-assert.deepEqual(inSt(bbLib, 'TN'), ['gs', 'g7']);
+assert.deepEqual(inSt(bbLib, 'GA'), ['tl', 'sga', 'gs', 'usssaga', 'ncs']);
+assert.deepEqual(inSt(bbLib, 'TN'), ['gs', 'g7', 'ncs', 'gmb']);
+assert.deepEqual(inSt(bbLib, 'TX'), ['gs', 'ncs', 'tctxb']);
 assert.deepEqual(inSt(sbLib, 'AL'), ['gsfp']);
+assert.deepEqual(inSt(sbLib, 'CT'), ['fpn']);
+const gmbP = e.buildPrompt(e.clean({ org: 'gmb', age: '10U' }), 'A play happened here.', '');
+assert(gmbP.includes('does NOT use the NFHS book') && !gmbP.includes('the USSSA rule book, then'), 'GMB plays MLB rules, not USSSA');
+const ncsP = sb.buildPrompt(sb.clean({ org: 'ncs', age: '14U' }), 'A play happened here.', '');
+assert(ncsP.includes('built on the NCAA softball rules') && ncsP.includes('the NCAA softball rule book'));
 assert.equal(STATES.length, 50);
 for (const o of bbLib.ORGS) {
   if (o.id !== 'smart') assert(ASK.baseball.orgs.includes(o.id), 'baseball org not on the Ask list: ' + o.id);

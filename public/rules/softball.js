@@ -133,6 +133,102 @@ export const ORGS = [
     ],
   },
 
+  // ---------- California ----------
+  {
+    id: 'usssaca', name: 'USSSA California', state: 'CA', parent: 'usssa', base: 'USSSA Fastpitch', fallback: 'usssa',
+    note: 'USSSA’s California fastpitch site posts these “Platinum local rules.” The page doesn’t say how they differ from the national book, so treat them as the local reference and check the event sheet for the time limit.',
+    src: [{ t: 'USSSA Platinum local rules', url: 'https://cafastpitch.usssa.com/usssa-platinum-local-rules/' }],
+    sections: [
+      { h: 'Local rules', rules: [
+        'Pitching distance: 8U 30 feet, 10U 35 feet, 12U 40 feet, 14U and up 43 feet.',
+        'Ball: 10-inch at 8U, 11-inch at 10U, 12-inch at 12U and up.',
+        'Directors can set a time limit (7 innings or the limit, whichever comes first). No new inning after it expires; an inning in progress is finished. The clock starts when the pre-game meeting ends.',
+        'Tiebreaker after 7 innings or when time expires in bracket play: the player with the last completed at-bat starts on second, every half inning. A courtesy runner can be used for the pitcher or catcher.',
+        'Run rule: 12 runs after 3 innings, 10 after 4, 8 after 5 (half an inning sooner if the home team leads).',
+        'Bats need the USSSA fastpitch mark (the 2020 Fastpitch Only mark, or the 2014 mark on the taper) from a licensed maker.',
+        'Catchers wear a helmet with dual ear flaps, a mask with a throat protector, a chest protector and shin guards.',
+        'Uniforms can’t be protested. Numbers can’t repeat.',
+      ] },
+    ],
+  },
+
+  // ---------- Connecticut ----------
+  {
+    id: 'fpn', name: 'Fastpitch Nation Park (PlayFPN)', short: 'Fastpitch Nation', state: 'CT', base: 'NFHS', fallback: 'nfhs',
+    note: 'Tournament rules for Fastpitch Nation Park, dated August 1, 2026. The document doesn’t give the park’s location; it’s filed under Connecticut, where the park is. NFHS softball rules apply unless changed below. The document doesn’t cover 8U or an age cutoff.',
+    src: [{ t: 'PlayFPN tournament rules (8/1/2026)', url: 'https://playfpn.com/assets/images/rules/PlayFPN_Tournament_Rules_8-1-26.pdf' }],
+    sections: [
+      { h: 'Game length and time', rules: [
+        'Pool and bracket games: 1 hour 15 minutes. No new inning after 1:10, and the inning in progress is finished if needed.',
+        'Pool games can end in a tie; the international tiebreaker is never used in pool play.',
+        'Finals and “if necessary” games: 7 innings (6 at 10U) with no clock, unless weather or light forces one.',
+        'Run rule in every game: 14 runs after 2 innings, 12 after 3, 10 after 4, 8 after 5.',
+        'The clock starts after the plate conference and stops only for an injury that needs an ambulance.',
+        'A forfeit is recorded as 14–0.',
+        'Pool seeding: wins, winning percentage, average runs allowed, average runs scored. Head-to-head counts only when exactly two teams are tied.',
+      ] },
+      { h: 'Lineups and runners', rules: [
+        'Pick one for the game at the plate conference: a traditional nine (with or without DP/Flex); two additional players, for 10 or 11 batters; or roster batting with no substitutions.',
+        'Courtesy runner for the pitcher and catcher at any time. With no legal substitute left, the last completed at-bat can run.',
+        'A team can play with 8, with the ninth spot an out. Rosters hold up to 20 and lock during the event.',
+        'A player can be on several rosters but can play for only one team in an event.',
+      ] },
+      { h: 'Field and equipment', rules: [
+        'Every field uses a double first base.',
+        'Metal cleats at 13U and older only.',
+        'Bats need the ASA 2000 or 2004 mark or the USA Softball mark and can’t be on the non-approved list. An illegal bat caught before the next pitch: the batter is out, and she and the manager are ejected.',
+        'One-way electronic signals from the dugout to the catcher, on defense only.',
+        'Five warm-up pitches before the first inning and for a new pitcher, three in later innings.',
+      ] },
+      { h: 'Protests and ejections', rules: [
+        'Protests: $100 cash, on a rule interpretation only, raised before the next pitch. Judgment calls can’t be protested.',
+        'An eligibility protest has no fee. A proven illegal player is out for the tournament, and the manager is ejected from that game and the next.',
+        'An ejected coach leaves the field area, out of sight and sound. An ejected player sits on the bench.',
+        'Teams pay the umpires in cash at the plate before every game except the finals.',
+      ] },
+    ],
+  },
+
+  // ---------- Ohio ----------
+  {
+    id: 'usssaoh', name: 'USSSA Ohio', state: 'OH', parent: 'usssa', base: 'USSSA Fastpitch', fallback: 'usssa',
+    note: 'USSSA’s Ohio fastpitch site posts this 8U coach pitch addendum (2025) on top of the regular tournament rules. Time limits for older divisions are set by each event.',
+    src: [{ t: 'USSSA 8U coach pitch addendum (Ohio site)', url: 'https://ohfastpitch.usssa.com/tournament-rules-addendum-8u-coach-pitch' }],
+    sections: [
+      { h: '8U coach pitch', rules: [
+        '1 hour 10 minutes or 6 innings. Bases at 60 feet, pitching rubber at 35 feet.',
+        'Up to 10 defenders. Four outfielders stay 10 feet behind the base path, and fielders stay at least 35 feet from the batter.',
+        'The whole lineup bats, with free defensive substitution.',
+        'Five pitches or three strikes; a batter keeps hitting as long as she keeps fouling pitches off.',
+        'Five runs per inning. Run rule: 12 after 3 innings, 10 after 4, 8 after 5.',
+        'No bunting, no slap hitting and no stealing. A runner can’t leave until the pitch crosses the plate.',
+        'No infield fly.',
+        'The coach pitches with a foot on the rubber. A batted ball that hits the coach: runners go back and the batter hits again.',
+      ] },
+    ],
+  },
+
+  // ---------- Pennsylvania ----------
+  {
+    id: 'usssapa', name: 'USSSA Pennsylvania', state: 'PA', parent: 'usssa', base: 'USSSA Fastpitch', fallback: 'usssa',
+    note: 'USSSA’s Pennsylvania fastpitch site posts these 8U rules on top of the USSSA rule book. Time limits for older divisions are set by each event.',
+    src: [{ t: 'USSSA 8U rules (Pennsylvania site)', url: 'https://pafastpitch.usssa.com/8u-rules/' }],
+    sections: [
+      { h: '8U', rules: [
+        'Pool games: 60 minutes, finish the inning, and ties stand. Bracket games: 70 minutes or 7 innings, then the international tiebreaker.',
+        'Six runs per inning. Run rule: 12 after 3 innings, 10 after 4, 8 after 5.',
+        'The 11-inch ball.',
+        'Bat anywhere from 8 players to everyone present. No DP/Flex.',
+        'Eight to ten defenders, with no more than six (catcher included) inside the infield.',
+        'Five pitches or three swinging strikes; a foul on the fifth pitch keeps the at-bat going. No walks, and no base for a hit batter.',
+        'A third strike is an out whether it’s caught or not. No bunting (slapping is allowed), no stealing, and no infield fly.',
+        'A runner who leaves before the pitch is released is out and it’s a no pitch.',
+        'Time is called when a fielder has the ball ahead of the lead runner. A runner more than halfway gets the next base.',
+        'Three defensive conferences a game. An ejected coach sits the rest of that game and the next.',
+      ] },
+    ],
+  },
+
   // ---------- National ----------
   {
     id: 'tc', name: 'Triple Crown Fastpitch', base: 'NFHS', fallback: 'nfhs',
@@ -311,6 +407,73 @@ export const ORGS = [
         'Age is as of August 31, 2026 for the season that runs September 1, 2026 to August 31, 2027. Only 8U and 10U have a grade exception (3rd grade for 8U, 5th for 10U), with a birth certificate, report card and school letter.',
         'Rosters are open and have to be online before the team’s first game. A player can’t play for two teams at the same Top Gun event.',
         'A player who isn’t active on the roster: she and the head coach are ejected, and her spot is an out for the rest of the game.',
+      ] },
+    ],
+  },
+  {
+    id: 'ncs', name: 'NCS Fastpitch', short: 'NCS', base: 'NCAA', fallback: 'ncaa',
+    note: 'National Championship Sports fastpitch (formerly IFA) has its own rule book, written with the NCAA softball rules as its guide. Anything it doesn’t cover goes by the current NCAA book. Time limits and the tiebreaker are set by each event, so check the event’s Rules tab. The posted rule book is long, and this covers its main rules; the full 8U and 10U sections aren’t summarized here.',
+    src: [{ t: 'NCS national fastpitch rules', url: 'https://playncs.com/FASTPITCH/Rules/Details/2/national-fastpitch-rules' }, { t: 'NCS fastpitch guidelines', url: 'https://playncs.com/fastpitch/fastpitch-guidelines' }],
+    sections: [
+      { h: 'Game length and seeding', rules: [
+        'Regulation is 7 innings. In a timed tournament game, the game is official once half the scheduled time has been played.',
+        'Run rule: 12 runs after 3 innings, 10 after 4, 8 after 5.',
+        'Extra innings: when the tiebreaker is used, the player who bats ninth starts on second. Whether it’s used is set at the plate meeting or by the tournament.',
+        'Bracket seeding: record, head-to-head (two teams only), runs allowed, runs scored, run differential (10 a game at most), NCS points, coin flip.',
+        'One minute between half innings.',
+      ] },
+      { h: 'Lineups and runners', rules: [
+        '8U, 10U and 12U can bat 9 or 10; the two teams don’t have to match. At 14U and up the tenth batter is the director’s call.',
+        'DP/Flex: the DP bats, the Flex is listed last, and they can’t both be in the batting order.',
+        'Starters and substitutes can each re-enter once, in the same batting spot.',
+        'Courtesy runner for the pitcher or catcher at any time: an eligible substitute not in the game. The same runner can’t run for both in an inning.',
+        'A team can start with eight or nine players and can’t continue with fewer than eight.',
+      ] },
+      { h: 'Pitching, field and equipment', rules: [
+        'Pitching distance: 10U 35 feet, 12U 40 feet, 14U–18U 43 feet. 6U–8U are coach pitch. Bases are 60 feet.',
+        'A crow hop and a leap are both illegal under the NCS book.',
+        'A new pitcher gets five warm-up pitches.',
+        '12-inch ball; 10U and under use the 11-inch ball.',
+        'Metal cleats only at 14U, 16U and 18U. At 12U and under, the player and the head coach are ejected.',
+        'An illegal bat is removed and the batter is out; an altered bat is also an ejection.',
+      ] },
+      { h: 'Age, rosters, protests and ejections', rules: [
+        'Age is as of August 31. There are no grade exceptions in NCS fastpitch. Players can play up.',
+        'Rosters are approved online before play (20 players at most). A player can’t play for two NCS teams in the same weekend.',
+        'Protests go to the plate umpire before the next pitch, on a misapplied rule only. Events can charge a $100 fee.',
+        'An illegal player proven before the third inning starts is a 7–0 forfeit. Have a paper birth certificate on site.',
+        'An ejected coach leaves the facility. An ejected player can stay in the dugout.',
+        'Lightning within 10 miles clears the field for 30 minutes, unless the park has its own policy.',
+      ] },
+    ],
+  },
+  {
+    id: 'tge', name: 'Top Gun Events (TGE)', short: 'Top Gun Events', base: 'NFHS', fallback: 'nfhs',
+    note: 'Top Gun Events softball tournaments (a different organization from Top Gun-USA Sports) play NFHS rules with the exceptions below, revised September 1, 2026. Its rules page doesn’t say where it plays, so it’s listed nationally.',
+    src: [{ t: 'Top Gun Events rules (2026)', url: 'https://topgunevents.com/rules/' }],
+    sections: [
+      { h: 'Game length and seeding', rules: [
+        '7 innings or 90 minutes from the start of the pre-game conference, in pool and bracket play.',
+        'Run rule: 12 runs after 3 innings, 10 after 4, 8 after 5.',
+        'Pool seeding: winning percentage, wins, head-to-head (not for three or more teams), runs allowed per game, run differential (8 a game at most), coin flip.',
+        'A weather-shortened pool game counts after 2½ innings with the home team ahead, or 45 minutes.',
+      ] },
+      { h: 'Lineups and runners', rules: [
+        'Pool play: bat any number, with unlimited re-entry. Announce the lineup format before the game.',
+        'Bracket play: a traditional nine only, with or without DP/Flex. No roster batting.',
+        'Courtesy runner for the pitcher and catcher. Bracket: a substitute who hasn’t entered, and not the same runner for both. Pool: the last completed at-bat or a substitute.',
+        'A team can start with 8.',
+      ] },
+      { h: 'Pitching and equipment', rules: [
+        'Pitching follows the NCAA rule: the stride foot can start on or behind the plate, and the pivot foot can leave the plate on one push but can’t replant.',
+        'One-way signal devices from the dugout and wristband devices are allowed; in-ear audio is for the catcher only. No phones or smartwatches on the field.',
+        'Bats need the ASA 2000 or 2004 mark or the USA Softball mark and can’t be on the non-approved list.',
+        'Illegal bat: a warning in pool play; in bracket play the batter is out and she and the head coach are ejected.',
+      ] },
+      { h: 'Ejections', rules: [
+        'An ejected player’s spot is an automatic out if there’s no substitute. A second automatic out from ejections is a forfeit.',
+        'Ejected coaches leave the field and team areas, out of sight and sound.',
+        'Only the team manager talks to umpires about calls.',
       ] },
     ],
   },

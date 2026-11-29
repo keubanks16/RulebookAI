@@ -288,7 +288,7 @@ function libResults(org, q) {
   if (terms.length && o.fallback === 'nfhs') { const n = block(m.NFHS); if (n) more = `<h3 style="margin:6px 0 0">From the NFHS rules (${esc(o.name)} falls back on these)</h3>${n}`; }
   else if (terms.length && o.fallback === 'obr') { const n = block(m.OBR); if (n) more = `<h3 style="margin:6px 0 0">From MLB’s rules (${esc(o.name)} falls back on these, not NFHS)</h3>${n}`; }
   else if (terms.length && o.fallback === 'usssa' && book && book !== o && book !== parent) { const n = block(book.sections); if (n) more = `<h3 style="margin:6px 0 0">From the USSSA Fastpitch rules (${esc(o.name)} falls back on these)</h3>${n}`; }
-  const fbText = o.fallback === 'nfhs' ? 'Falls back on the NFHS book.' : o.fallback === 'obr' ? 'Falls back on MLB’s Official Baseball Rules, not NFHS.' : o.fallback === 'usssa' ? (o.id === 'usssa' ? '' : 'Falls back on the USSSA Fastpitch rule book.') : o.fallback === 'unknown' ? 'Which book it falls back on varies by event.' : '';
+  const fbText = o.fallback === 'nfhs' ? 'Falls back on the NFHS book.' : o.fallback === 'obr' ? 'Falls back on MLB’s Official Baseball Rules, not NFHS.' : o.fallback === 'ncaa' ? 'Falls back on the NCAA softball rule book.' : o.fallback === 'usssa' ? (o.id === 'usssa' ? '' : 'Falls back on the USSSA Fastpitch rule book.') : o.fallback === 'unknown' ? 'Which book it falls back on varies by event.' : '';
   return `<div class="small muted">${esc(o.note || '')}${fbText ? ' <b>' + fbText + '</b>' : ''}</div>${srcs(o.src || [])}${body || (more ? '' : none(o.name + '’s rules'))}${more}`;
 }
 function viewLibrary() {

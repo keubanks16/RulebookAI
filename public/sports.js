@@ -70,7 +70,7 @@ export const ASK = {
   baseball: {
     rules: './rules/baseball.js',
     // Rule books a coach can ask under. "other" = the event isn't listed.
-    orgs: ['usssa', 'pg', 'pbr', 'tg', 'tc', 'ft', 'gs', 'g7', 'dyn', 'tl', 'sga', 'usssaga', 'usssafl', 'usssala', 'gsms', 'gsla', 'nfhs', 'other'],
+    orgs: ['usssa', 'pg', 'pbr', 'tg', 'tc', 'ft', 'ncs', 'ripken', 'gs', 'g7', 'gmb', 'dyn', 'tl', 'sga', 'usssaga', 'usssafl', 'usssala', 'usssaca', 'gsms', 'gsla', 'tctxb', 'pgkc', 'nfhs', 'other'],
     orgNames: { nfhs: 'NFHS (high school rules)', other: 'Other / not sure' },
     ages: ['6U', '7U', '8U', '9U', '10U', '11U', '12U', '13U', '14U', 'High school'],
     // Ages where the app asks coach pitch or kid pitch. 6U is always coach pitch and 9U and up is always kid pitch.
@@ -81,7 +81,7 @@ export const ASK = {
   },
   softball: {
     rules: './rules/softball.js',
-    orgs: ['tctx', 'txglory', 'afinvite', 'igam', 'usssatx', 'gsfp', 'tc', 'alliance', 'topclub', 'pg', 'tg', 'usssa', 'nfhs', 'other'],
+    orgs: ['tctx', 'txglory', 'afinvite', 'igam', 'usssatx', 'gsfp', 'usssaca', 'fpn', 'usssaoh', 'usssapa', 'tc', 'alliance', 'topclub', 'pg', 'tg', 'ncs', 'tge', 'usssa', 'nfhs', 'other'],
     orgNames: { nfhs: 'NFHS Softball (high school rules)', other: 'Other / not sure' },
     ages: ['8U', '10U', '12U', '14U', '16U', '18U', 'High school'],
     // 8U softball is played both ways, so the app asks.

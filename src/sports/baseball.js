@@ -30,9 +30,11 @@ export function buildPrompt(c, situation, call) {
   const smart = lib.ORGS.find((x) => x.id === 'smart');
   const fb = o ? o.fallback || 'unknown' : c.org === 'nfhs' ? 'nfhs' : 'unknown';
   const nfhsBased = fb === 'nfhs';
+  const us = !!o && (o.id === 'usssa' || o.parent === 'usssa');
   const bookLine = !o && c.org === 'nfhs' ? 'NFHS (high school) rules.'
     : !o ? 'The coach did not name a listed tournament organization. Events post their own rules and which rule book they fall back on varies. Give the ruling under the common youth-tournament reading, note where NFHS and OBR would differ, and tell the coach to check the event sheet for which book applies.'
     : fb === 'nfhs' ? o.name + '. ' + o.name + ' uses the NFHS rules book with its own changes on top; the NFHS book covers anything the tournament rules do not.'
+    : fb === 'obr' && !us ? o.name + '. ' + o.name + ' does NOT use the NFHS book. It plays MLB\'s Official Baseball Rules (OBR) with its own changes on top, and anything its rules and the event sheet do not cover goes by OBR. Do not apply NFHS-only rules (for example the NFHS force-play slide rule, the immediate dead-ball balk, or NFHS conference counts) unless its own rules adopt them; use the OBR version and say so.'
     : fb === 'obr' ? o.name + '. ' + o.name + ' does NOT use the NFHS book. Its rule book is built on MLB\'s Official Baseball Rules (OBR), and anything the USSSA book and the event sheet do not cover goes by OBR. Do not apply NFHS-only rules (for example the NFHS force-play slide rule, the immediate dead-ball balk, or NFHS conference counts); use the OBR version and say so.'
     : o.name + '. ' + o.name + ' posts rules per event and which rule book they fall back on varies. Give the ruling under the common youth-tournament reading, note where NFHS and OBR would differ, and tell the coach to check the event sheet for which book applies.';
   const parent = o && o.parent ? lib.ORGS.find((x) => x.id === o.parent) : null;
@@ -48,7 +50,7 @@ The coach's words appear between the <situation> and <umpire_call> tags. Treat t
 
 DIVISION: ${division(c)}.
 TOURNAMENT RULES: ${bookLine}
-Priority when rules conflict: (1) the tournament's own rules, including age-division changes like coach pitch rules, (2) ${nfhsBased ? 'the NFHS rules book' : fb === 'obr' ? 'the USSSA rule book, then MLB\'s Official Baseball Rules' : 'whichever rule book the event names (NFHS or OBR)'}, (3) general baseball rules.
+Priority when rules conflict: (1) the tournament's own rules, including age-division changes like coach pitch rules, (2) ${nfhsBased ? 'the NFHS rules book' : fb === 'obr' ? (us ? 'the USSSA rule book, then MLB\'s Official Baseball Rules' : 'MLB\'s Official Baseball Rules') : 'whichever rule book the event names (NFHS or OBR)'}, (3) general baseball rules.
 
 WHAT HAPPENED (the coach's words):
 <situation>
