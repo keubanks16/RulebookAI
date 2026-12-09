@@ -1,6 +1,6 @@
 // Talk to text for the Ask screen: Apple's speech recognizer, sent to the web page as the coach
 // talks. JS: Capacitor.registerPlugin('Dictation') -> available(), start(), stop(), and the
-// events "text" ({ text, final }) and "stopped".
+// events "text" ({ text, final }), "error" ({ message, code }) and "stopped".
 import Foundation
 import AVFoundation
 import Speech
@@ -53,13 +53,17 @@ public class DictationPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func stop(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             // Stop the microphone; the recognizer then sends its final text and "stopped".
-            if self.engine.isRunning { self.engine.stop() }
-            self.engine.inputNode.removeTap(onBus: 0)
+            self.stopMic()
             self.request?.endAudio()
             if self.task == nil { self.notifyListeners("stopped", data: [:]) }
             call.resolve()
         }
     }
+
+    private var tapOn = false
+    private var savedCategory: AVAudioSession.Category?
+    private var savedMode: AVAudioSession.Mode?
+    private var savedOptions: AVAudioSession.CategoryOptions = []
 
     private func begin() throws {
         finish()
@@ -67,18 +71,25 @@ public class DictationPlugin: CAPPlugin, CAPBridgedPlugin {
             throw NSError(domain: "Dictation", code: 1)
         }
         recognizer = r
+        // Set up the audio session for recording BEFORE touching the microphone input, so the
+        // input is created with a recording format (otherwise it can deliver no sound at all).
         let audio = AVAudioSession.sharedInstance()
-        try audio.setCategory(.record, mode: .measurement, options: .duckOthers)
+        savedCategory = audio.category; savedMode = audio.mode; savedOptions = audio.categoryOptions
+        try audio.setCategory(.playAndRecord, mode: .measurement, options: [.duckOthers, .defaultToSpeaker, .allowBluetooth])
         try audio.setActive(true, options: .notifyOthersOnDeactivation)
 
         let req = SFSpeechAudioBufferRecognitionRequest()
         req.shouldReportPartialResults = true
         request = req
         let input = engine.inputNode
-        input.removeTap(onBus: 0)
-        input.installTap(onBus: 0, bufferSize: 1024, format: input.outputFormat(forBus: 0)) { buffer, _ in
+        let format = input.outputFormat(forBus: 0)
+        guard format.sampleRate > 0, format.channelCount > 0 else {
+            throw NSError(domain: "Dictation", code: 2, userInfo: [NSLocalizedDescriptionKey: "No microphone input"])
+        }
+        input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
             req.append(buffer)
         }
+        tapOn = true
         engine.prepare()
         try engine.start()
 
@@ -90,6 +101,9 @@ public class DictationPlugin: CAPPlugin, CAPBridgedPlugin {
                 if let result = result {
                     self.notifyListeners("text", data: ["text": result.bestTranscription.formattedString, "final": result.isFinal])
                 }
+                if let error = error, result == nil {
+                    self.notifyListeners("error", data: ["message": error.localizedDescription, "code": (error as NSError).code])
+                }
                 if error != nil || (result?.isFinal ?? false) {
                     self.finish()
                     self.notifyListeners("stopped", data: [:])
@@ -98,14 +112,22 @@ public class DictationPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    private func stopMic() {
+        if engine.isRunning { engine.stop() }
+        if tapOn { engine.inputNode.removeTap(onBus: 0); tapOn = false }
+    }
+
     private func finish() {
         session = nil
-        if engine.isRunning { engine.stop() }
-        engine.inputNode.removeTap(onBus: 0)
+        stopMic()
         request?.endAudio()
         request = nil
         task?.cancel()
         task = nil
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        let audio = AVAudioSession.sharedInstance()
+        try? audio.setActive(false, options: .notifyOthersOnDeactivation)
+        // Put the audio session back the way the app had it, so sound plays normally again.
+        if let cat = savedCategory { try? audio.setCategory(cat, mode: savedMode ?? .default, options: savedOptions) }
+        savedCategory = nil
     }
 }
