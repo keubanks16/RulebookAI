@@ -46,10 +46,18 @@ A rules entry with `state: 'TX'` (in `public/rules/<sport>.js`) shows under that
 
 Softball (`public/rules/softball.js`, `src/sports/softball.js`) only ever uses softball rule books.
 
+## Updating rules without a new app build
+
+The iPhone app downloads the sports list and each sport's rules from the Worker every time it opens (`/api/catalog` and `/api/rules/<sport>`), keeps the last copy for when it's offline, and falls back to the copy built into the app. So to change rules, add a tournament, or turn on a new sport: edit `public/rules/<sport>.js` or `public/sports.js`, push to `main`, and Cloudflare redeploys. The app picks it up the next time it's opened (or brought back after 30 minutes). Rulings always use the server's rules, so they're current right away.
+
+A new App Store build is only needed for changes to the app's screens or code (`public/index.html`), not for rules. Apps from before this was added (1.0) need one update to get it.
+
 ## Adding a sport
 
 1. Add `public/rules/<sport>.js` (same shape as `baseball.js`).
 2. Add `src/sports/<sport>.js` exporting `clean`, `division`, `orgName`, `buildPrompt`, and register it in `src/sports/index.js`.
-3. Add its entry to `ASK` in `public/sports.js` and set `live: true`.
+3. Add its entry to `ASK` in `public/sports.js` and set `live: true`. Optional labels: `official` ('referee'), `callLabel`, `callPlaceholder`, `searchHint`, `nfhsChip`, `nfhsWord`, `fallbackText`.
+
+Basketball (`public/rules/basketball.js`, `src/sports/basketball.js`) covers NFHS, NCAA, AAU boys and girls, Nike EYBL and Jr. EYBL, USSSA North Carolina and GHSA (Georgia).
 
 Run `node --no-warnings test/test.mjs` to check.

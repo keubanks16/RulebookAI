@@ -34,8 +34,8 @@
 //   App Store Server Notifications V2 address to give Apple: https://<your-site>/api/apple-notifications
 // Bindings (already in wrangler.jsonc): DB = the D1 database, ASSETS = the public/ folder.
 
-import { ENGINES } from './sports/index.js';
-import { SPORTS } from '../public/sports.js';
+import { ENGINES, LIBS } from './sports/index.js';
+import { SPORTS, ASK, STATES } from '../public/sports.js';
 
 const DEFAULT_MODEL = 'claude-sonnet-5-5';
 const SESSION_DAYS = 90, PW_ITER = 100000;
@@ -65,6 +65,33 @@ export default {
   }
 };
 
+// ---------- Rule updates (sports list and rules libraries, as plain data) ----------
+const shared = (body) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=300' } });
+async function stamp(o) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(o)));
+  return [...new Uint8Array(b)].slice(0, 8).map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+const RULES = {};
+let CATALOG = null;
+async function rulesOf(sport) {
+  if (!Object.prototype.hasOwnProperty.call(LIBS, sport)) return null;
+  if (!RULES[sport]) {
+    const m = LIBS[sport];
+    const lib = JSON.parse(JSON.stringify({ UPDATED: m.UPDATED || '', NFHS_LINK: m.NFHS_LINK || null, NFHS: m.NFHS || [], OBR: m.OBR || null, OBR_LINK: m.OBR_LINK || null, ORGS: m.ORGS || [] }));
+    RULES[sport] = { sport, v: await stamp(lib), lib };
+  }
+  return RULES[sport];
+}
+async function catalog() {
+  if (!CATALOG) {
+    const rules = {};
+    for (const s of SPORTS) if (s.live && LIBS[s.id]) rules[s.id] = (await rulesOf(s.id)).v;
+    const body = { sports: SPORTS, states: STATES, ask: ASK, rules };
+    CATALOG = { v: await stamp(body), ...body };
+  }
+  return CATALOG;
+}
+
 const fail = (status, error, detail) => Object.assign(new Error(error), { status, error, detail });
 
 async function api(request, env, url) {
@@ -72,6 +99,14 @@ async function api(request, env, url) {
   if (path === 'stripe-webhook' && method === 'POST') return stripeWebhook(request, env);
   if (path === 'apple-notifications' && method === 'POST') return appleNotification(request, env);
   if (path === 'config' && method === 'GET') return json(200, config(env));
+  // Rule updates for the iPhone app: it downloads the sports list and each sport's rules from
+  // here, so pushing new rules to main updates the app without a new App Store build.
+  if (path === 'catalog' && method === 'GET') return shared(await catalog());
+  if (path.startsWith('rules/') && method === 'GET') {
+    const r = await rulesOf(path.slice(6));
+    if (!r) throw fail(404, 'bad_sport', 'No rules for that sport.');
+    return shared(r);
+  }
 
   // Requests that change something must come from this site.
   if (method !== 'GET') {

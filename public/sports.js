@@ -1,11 +1,14 @@
 // The sports The Rulebook AI knows about. The app and the Worker both read this list.
 // To add a sport: add its rules file in public/rules/, its prompt file in src/sports/,
 // register it in src/sports/index.js, then set live: true here.
+// The iPhone app downloads this list and the rules from the Worker (/api/catalog and
+// /api/rules/<sport>) each time it opens, so a push to main updates the rules and sports
+// in the app without a new App Store build.
 export const SPORTS = [
   { id: 'baseball', name: 'Baseball', icon: '⚾', live: true },
   { id: 'softball', name: 'Softball', icon: '🥎', live: true },
+  { id: 'basketball', name: 'Basketball', icon: '🏀', live: true },
   { id: 'football', name: 'Football', icon: '🏈', live: false },
-  { id: 'basketball', name: 'Basketball', icon: '🏀', live: false },
   { id: 'soccer', name: 'Soccer', icon: '⚽', live: false },
   { id: 'volleyball', name: 'Volleyball', icon: '🏐', live: false },
 ];
@@ -78,6 +81,7 @@ export const ASK = {
     // Ages that are always coach pitch.
     coachOnly: ['6U'],
     placeholder: 'Runner on first, one out. Batter hits a pop-up to short, the runner bumps into the shortstop while he’s under the ball…',
+    searchHint: 'balk',
   },
   softball: {
     rules: './rules/softball.js',
@@ -88,5 +92,24 @@ export const ASK = {
     pitchAges: ['8U'],
     coachOnly: [],
     placeholder: 'Runner on first, one out. She leaves the base before the pitcher lets go of the ball and the batter singles to right…',
+    searchHint: 'run rule',
+    nfhsChip: 'NFHS Softball',
+    nfhsWord: 'softball',
+  },
+  basketball: {
+    rules: './rules/basketball.js',
+    orgs: ['aauboys', 'aaugirls', 'eybl', 'jreybl', 'usssanc', 'ghsa', 'ncaa', 'nfhs', 'other'],
+    orgNames: { nfhs: 'NFHS Basketball (high school rules)', other: 'Other / not sure' },
+    ages: ['8U', '9U', '10U', '11U', '12U', '13U', '14U', '15U', '16U', '17U', 'High school'],
+    pitchAges: [],
+    coachOnly: [],
+    placeholder: 'Down 1 with 6 seconds left. Our guard drives, the defender slides over and they collide just outside the restricted area…',
+    official: 'referee',
+    callLabel: 'What the referee called (optional)',
+    callPlaceholder: 'Called a charge on our guard',
+    searchHint: 'shot clock',
+    nfhsChip: 'NFHS Basketball',
+    nfhsWord: 'basketball',
+    fallbackText: { nfhs: 'Falls back on the NFHS basketball book.', ncaa: 'Falls back on the NCAA women’s rules.', grade: 'Falls back on NFHS (grades 3–7) or NCAA women’s rules (grades 8–12).' },
   },
 };
