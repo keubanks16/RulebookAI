@@ -4,5 +4,8 @@
   "webDir": "www",
   "backgroundColor": "#0B1B33",
   "ios": { "contentInset": "never", "limitsNavigationsToAppBoundDomains": false },
-  "plugins": { "SplashScreen": { "launchAutoHide": true, "backgroundColor": "#0B1B33" } }
+  "plugins": {
+    "SplashScreen": { "launchAutoHide": true, "backgroundColor": "#0B1B33" },
+    "CapacitorUpdater": { "autoUpdate": false, "statsUrl": "" }
+  }
 }

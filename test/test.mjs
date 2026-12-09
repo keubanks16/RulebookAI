@@ -266,6 +266,38 @@ assert.equal((await call('rulings', { token: owner })).d.rulings[0].orgName, 'Am
   assert.equal(repair('{"ruling": "x", "rules": [{"source": "a", "text": "b", "ref": "R4", "fromSum').rules[0].ref, 'R4');
 }
 
+// ----- live updates of the whole app -----
+{
+  const { readdirSync, readFileSync, statSync } = await import('node:fs');
+  const { APP_FILES, NOT_IN_APP, appVersion, sha256 } = await import('../src/app-files.js');
+  const pub = new URL('../public/', import.meta.url).pathname;
+  const walk = (d, pre = '') => readdirSync(d).flatMap((n) => statSync(d + n).isDirectory() ? walk(d + n + '/', pre + n + '/') : [pre + n]);
+  for (const f of walk(pub)) assert(APP_FILES.includes(f) || NOT_IN_APP.includes(f), 'public/' + f + ' is missing from APP_FILES in src/app-files.js');
+  for (const f of APP_FILES) assert(statSync(pub + f).isFile(), 'APP_FILES lists a missing file: ' + f);
+  // a stand-in for Cloudflare's assets server, with its redirects for .html files
+  const ASSETS = { fetch: async (req) => {
+    const p = new URL(req.url).pathname;
+    if (p.endsWith('.html')) return new Response(null, { status: 307, headers: { location: p === '/index.html' ? '/' : p.slice(0, -5) } });
+    const file = p === '/' ? 'index.html' : APP_FILES.find((f) => '/' + f.replace(/\.html$/, '') === p);
+    return file ? new Response(readFileSync(pub + file)) : new Response('nope', { status: 404 });
+  } };
+  const want = await appVersion(APP_FILES.map((name) => ({ name, data: new Uint8Array(readFileSync(pub + name)) })));
+  const lr = await worker.fetch(new Request('https://x.test/api/app/latest.json'), { ASSETS });
+  assert.equal(lr.status, 200);
+  const latest = await lr.json();
+  assert.equal(latest.version, want); // same version the app build records (scripts/build-www.mjs)
+  assert.equal(latest.file, 'bundle-' + want + '.zip'); assert(/^\d+\.\d+\.\d+$/.test(latest.minNative));
+  const zr = await worker.fetch(new Request('https://x.test/api/app/' + latest.file), { ASSETS });
+  assert.equal(zr.status, 200);
+  const z = new Uint8Array(await zr.arrayBuffer());
+  assert.equal(z.length, latest.size); assert.equal(await sha256(z), latest.checksum);
+  const text = new TextDecoder('latin1').decode(z);
+  for (const f of ['index.html', 'rules/basketball.js', 'bundle.js', 'app-version.json']) assert(text.includes(f), 'zip is missing ' + f);
+  assert(text.includes('"version":"' + want + '"') && text.includes('export const BUNDLE = {'));
+  assert.equal((await worker.fetch(new Request('https://x.test/api/app/bundle-0000000000000000.zip'), { ASSETS })).status, 404);
+  globalThis.__zip = z;
+}
+
 // ----- rule updates without a new app build -----
 const catRes = await worker.fetch(new Request('https://x.test/api/catalog', { headers: { origin: 'capacitor://localhost' } }), {});
 assert.equal(catRes.status, 200); assert.equal(catRes.headers.get('access-control-allow-origin'), 'capacitor://localhost');
