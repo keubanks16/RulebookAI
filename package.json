@@ -1,7 +1,7 @@
 {
   "name": "the-rulebook-ai",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.2",
   "description": "The Rulebook AI: describe a play, get the ruling (website + iPhone app)",
   "type": "module",
   "scripts": {
@@ -12,6 +12,7 @@
   "dependencies": {
     "@capacitor/core": "^8.5.0",
     "@capacitor/ios": "^8.5.0",
+    "@capgo/capacitor-updater": "^8.0.0",
     "@capgo/native-purchases": "^8.8.0"
   },
   "devDependencies": {

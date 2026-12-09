@@ -46,6 +46,14 @@ A rules entry with `state: 'TX'` (in `public/rules/<sport>.js`) shows under that
 
 Softball (`public/rules/softball.js`, `src/sports/softball.js`) only ever uses softball rule books.
 
+## Live updates (the whole iPhone app, like The Sports Hub)
+
+The iPhone app updates its own screens and code from the website, so most changes don't need a new App Store build. Every push to `main` redeploys the Worker, which serves the app's files as a zip (`/api/app/latest.json` and `/api/app/bundle-<version>.zip`, built from `APP_FILES` in `src/app-files.js`). When the app opens or comes back it asks for `latest.json` (a few bytes); only if the version differs from the one it's running does it download the zip in the background, and it switches to it when it's put away or next opened. A bundle that fails to start is rolled back automatically. Account → App version shows what's running and has a Check for updates button.
+
+- Needs an app build with the updater (`@capgo/capacitor-updater`), 1.0.2 or later; older installs keep the code they shipped with.
+- A new App Store build is still needed for native changes: a new plugin, permissions, icons or the app version. When web code starts needing one, raise `MIN_NATIVE` in `src/app-files.js` in the same change so older apps wait for the store update.
+- New files in `public/` must be added to `APP_FILES` (the tests check).
+
 ## Updating rules without a new app build
 
 When the iPhone app opens (or comes back after 30 minutes) it asks the Worker for a tiny version stamp (`/api/version`). If nothing changed, it downloads nothing. If something did, it downloads the sports list (`/api/catalog`), and a sport's rules (`/api/rules/<sport>`) only when that sport's rules changed and only when someone opens that sport. Downloads are kept for offline use; the build itself carries the rules and their stamps (`www/bundle.js`, written by `scripts/build-www.mjs`), so a fresh install downloads nothing until rules change. To change rules, add a tournament, or turn on a new sport: edit `public/rules/<sport>.js` or `public/sports.js` and push to `main`. Rulings always use the server's rules, so they're current right away.

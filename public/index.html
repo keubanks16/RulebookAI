@@ -186,6 +186,72 @@ async function checkForUpdates() {
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - lastCheck > 30 * 60000) checkForUpdates(); });
 
+// ---------- Live updates of the whole app (like The Sports Hub) ----------
+// The website serves this app's files as a zip (/api/app/latest.json says which version is current).
+// When the app opens or comes back it asks for that small file; only if the version differs from the
+// one running does it download the zip, in the background, and switch to it when the app is put away
+// or next opened. A bundle that doesn't start is rolled back by the updater and skipped for a day.
+// Native changes (a new plugin or permission) still need an App Store build: see MIN_NATIVE in src/app-files.js.
+const Live = { busy: false, at: 0, mine: null, native: '', note: '' };
+const Updater = () => (NATIVE && CAP.Plugins && CAP.Plugins.CapacitorUpdater) || null;
+const verNum = (v) => String(v || '0').split('.').map((x) => parseInt(x, 10) || 0);
+const verAtLeast = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return true; };
+const liveErr = (e) => String((e && (e.message || e.errorMessage || e.code)) || e || 'unknown error').slice(0, 160);
+function liveNote(t) { Live.note = t; if (S && S.tab === 'account') render(); }
+async function liveMine() {
+  if (!Live.mine) { try { Live.mine = await (await fetch('app-version.json', { cache: 'no-store' })).json(); } catch (e) { Live.mine = { version: '' }; } }
+  return Live.mine;
+}
+async function liveCheck(force) {
+  const up = Updater();
+  if (!up) { if (force) liveNote('This version of the app can’t update itself. Get the newest version from the App Store.'); return; }
+  if (Live.busy) return;
+  if (!force && (Date.now() - Live.at < 15 * 60000 || navigator.onLine === false)) return;
+  Live.busy = true; Live.at = Date.now();
+  try {
+    if (force) liveNote('Checking…');
+    const mine = await liveMine();
+    const r = await fetch(BASE + '/api/app/latest.json', { cache: 'no-store' });
+    if (!r.ok) throw new Error('the server didn’t answer');
+    const latest = await r.json();
+    if (!latest || !latest.version || !/^bundle-[a-f0-9]{16}\.zip$/.test(String(latest.file || '')) || !/^[a-f0-9]{64}$/.test(String(latest.checksum || ''))) throw new Error('no update file yet');
+    if (latest.version === mine.version) { store.del('live'); liveNote('Up to date.'); return; } // nothing new: download nothing
+    if (!Live.native) { try { Live.native = String((await up.current()).native || ''); } catch (e) { Live.native = ''; } }
+    if (latest.minNative && !verAtLeast(Live.native, latest.minNative)) { liveNote('The newest version needs an update from the App Store.'); return; }
+    let got = store.get('live', null);
+    if (!force && got && got.v === latest.version && got.failed && Date.now() - (got.at || 0) < 86400000) return; // didn't start last time: wait a day
+    if (!got || got.v !== latest.version || !got.id || force) {
+      liveNote('Downloading the update…');
+      const b = await up.download({ url: BASE + '/api/app/' + latest.file, version: latest.version, checksum: latest.checksum });
+      if (!b || !b.id) throw new Error('the download didn’t finish');
+      got = { v: latest.version, id: b.id, at: Date.now(), tries: 0 };
+      store.set('live', got);
+      try { await up.next({ id: b.id }); } catch (e) { /* liveApply switches instead */ }
+    }
+    if (force) { liveNote('Restarting with the update…'); await liveApply(true); }
+    else liveNote('Update downloaded. It switches on when you close the app.');
+  } catch (e) { liveNote('Couldn’t check for updates: ' + liveErr(e)); }
+  finally { Live.busy = false; if (S && S.tab === 'account') render(); }
+}
+// Switch to a downloaded bundle (reloads the app into it).
+async function liveApply(now) {
+  const up = Updater(), got = store.get('live', null);
+  if (!up || !got || !got.id || got.failed) return;
+  const mine = await liveMine();
+  if (mine.version === got.v) { store.del('live'); return; }
+  if (!now && (got.tries || 0) >= 2) { store.set('live', Object.assign({}, got, { failed: true, at: Date.now() })); return; }
+  store.set('live', Object.assign({}, got, { tries: (got.tries || 0) + 1 }));
+  try { await up.set({ id: got.id }); } catch (e) { store.set('live', Object.assign({}, got, { failed: true, at: Date.now() })); liveNote('Couldn’t switch to the update: ' + liveErr(e)); }
+}
+function appVersionCard() {
+  if (!NATIVE) return '';
+  const up = Updater(), m = Live.mine;
+  if (!m) liveMine().then(() => { if (S.tab === 'account') render(); });
+  if (up && !Live.native) up.current().then((c) => { Live.native = String((c && c.native) || '?'); if (S.tab === 'account') render(); }).catch(() => { Live.native = '?'; });
+  const line = ['App ' + (Live.native || '…'), m && m.version ? 'code ' + m.version.slice(0, 8) : '', up ? '' : 'no self-update in this build'].filter(Boolean).join(' · ');
+  return `<section class="card stack" style="gap:6px"><div class="row" style="justify-content:space-between;gap:8px"><span class="small muted"><b>App version</b><br>${esc(line)}</span>${up ? `<button class="btn ghost sm" data-act="liveCheck" ${Live.busy ? 'disabled' : ''}>${Live.busy ? 'Working…' : 'Check for updates'}</button>` : ''}</div>${Live.note ? `<div class="small muted">${esc(Live.note)}</div>` : ''}</section>`;
+}
+
 // ---------- State ----------
 const S = {
   tab: 'ask', sport: SPORTS.some((x) => x.live && x.id === store.get('sport', '')) ? store.get('sport', '') : 'baseball', state: store.get('state', ''), lib: null, libErr: false,
@@ -497,7 +563,7 @@ function viewLibrary() {
 }
 const helpCard = () => `<section class="card stack"><div><b>Suggestions &amp; help</b><div class="small muted">Got an idea, or stuck on something? Send it straight to the developer.</div></div><div class="row"><button class="btn sm dark" data-act="help" data-kind="suggestion">Send a suggestion</button><button class="btn sm" data-act="help" data-kind="help">I need help</button></div></section>`;
 function viewAccount() {
-  if (!S.auth) return `<h2>Account</h2><p class="sub">Sign in to ask for rulings and keep them saved.</p><div class="stack"><section class="card stack"><div><b>${S.cfg.free} free rulings</b> when you sign in. No card needed.</div><button class="btn primary" data-act="signIn">Sign in or create an account</button></section>${helpCard()}</div>${foot()}`;
+  if (!S.auth) return `<h2>Account</h2><p class="sub">Sign in to ask for rulings and keep them saved.</p><div class="stack"><section class="card stack"><div><b>${S.cfg.free} free rulings</b> when you sign in. No card needed.</div><button class="btn primary" data-act="signIn">Sign in or create an account</button></section>${helpCard()}${appVersionCard()}</div>${foot()}`;
   const m = S.me, c = S.cfg;
   let plan = '<p class="muted">Loading…</p>';
   if (m) {
@@ -516,7 +582,7 @@ function viewAccount() {
   }
   return `<h2>Account</h2><p class="sub">${esc(S.auth.email || '')}</p><div class="stack">
     <section class="card stack">${plan}${S.err ? `<div class="err" role="alert">${esc(S.err)}</div>` : ''}</section>${helpCard()}${admin}
-    <section class="card stack"><button class="btn" data-act="signOut">Sign out</button><button class="btn ghost sm" data-act="deleteAccount">Delete account</button></section></div>${foot()}`;
+    <section class="card stack"><button class="btn" data-act="signOut">Sign out</button><button class="btn ghost sm" data-act="deleteAccount">Delete account</button></section>${appVersionCard()}</div>${foot()}`;
 }
 const foot = () => '<p class="small muted" style="margin-top:18px">The Rulebook AI gives an AI reading of the rules to help coaches and parents. It isn’t affiliated with any tournament organization, the NFHS, the NCAA or MLB, and it isn’t an official ruling. <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>';
 
@@ -575,6 +641,7 @@ const readAuth = () => { const sh = S.sheet; sh.email = ($('#au-email') || {}).v
 const findRuling = (id) => (S.fresh && S.fresh.id === id ? S.fresh : (S.rulings || []).find((r) => r.id === id));
 const A = {
   mic(d) { talkStart(d.v); },
+  liveCheck() { liveCheck(true); },
   tab(d) { if (Talk.on) { talkStop(); talkDone(); } S.tab = d.v; S.err = ''; if (d.v !== 'rulings') S.openId = null; render(); window.scrollTo(0, 0); },
   sport(d) { if (S.sport !== d.v) { S.sport = d.v; store.set('sport', d.v); S.lib = null; S.libQ = ''; fixPicks(); loadLib(); } render(); },
   signIn() { S.sheet = { mode: store.get('known', false) ? 'in' : 'up', email: '' }; renderSheet(); },
@@ -739,6 +806,13 @@ document.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && S.sheet
 const params = new URLSearchParams(location.search);
 if (params.get('tab') === 'account' || params.get('subscribed')) S.tab = 'account';
 if (params.get('subscribed')) { history.replaceState(null, '', location.pathname); setTimeout(() => { alertNote('You’re subscribed. Unlimited rulings are on.'); loadMe(); }, 2500); }
+if (Updater()) {
+  // Tell the updater this bundle started (otherwise it rolls back to the one before).
+  try { Updater().notifyAppReady().catch(() => {}); } catch (e) { /* older app */ }
+  liveApply(false).catch(() => {});
+  setTimeout(() => liveCheck(false), 3000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') liveCheck(false); else liveApply(false).catch(() => {}); });
+}
 render();
 loadLib();
 checkForUpdates();

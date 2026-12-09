@@ -37,6 +37,7 @@
 import { ENGINES, LIBS } from './sports/index.js';
 import { SPORTS } from '../public/sports.js';
 import { catalog, rulesOf } from './catalog.js';
+import { APP_FILES, MIN_NATIVE, appVersion, zip, sha256, bundleJs, versionJson } from './app-files.js';
 import { verifyRules } from './sports/cite.js';
 
 const DEFAULT_MODEL = 'claude-sonnet-5-5';
@@ -69,6 +70,34 @@ export default {
 
 const shared = (body) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=300' } });
 
+// ---------- Live-update bundle (the app's files from this deploy, zipped) ----------
+let LIVE = null;
+async function asset(env, name) {
+  // The assets server answers /index.html and /x.html with a redirect to the clean address.
+  let url = 'https://assets.local/' + (name === 'index.html' ? '' : name);
+  for (let i = 0; i < 3; i++) {
+    const r = await env.ASSETS.fetch(new Request(url, { redirect: 'manual' }));
+    if (r.status >= 300 && r.status < 400 && r.headers.get('location')) { url = new URL(r.headers.get('location'), url).toString(); continue; }
+    if (!r.ok) throw new Error('missing app file ' + name);
+    return new Uint8Array(await r.arrayBuffer());
+  }
+  throw new Error('too many redirects for ' + name);
+}
+async function liveBundle(env) {
+  if (!LIVE) {
+    LIVE = (async () => {
+      if (!env.ASSETS) throw fail(503, 'no_assets', 'App updates aren’t available right now.');
+      const files = await Promise.all(APP_FILES.map(async (name) => ({ name, data: await asset(env, name) })));
+      const version = await appVersion(files);
+      const enc = new TextEncoder();
+      const z = zip(files.concat([{ name: 'bundle.js', data: enc.encode(bundleJs(await catalog())) }, { name: 'app-version.json', data: enc.encode(versionJson(version)) }]));
+      return { version, zip: z, checksum: await sha256(z) };
+    })();
+    LIVE.catch(() => { LIVE = null; });
+  }
+  return LIVE;
+}
+
 const fail = (status, error, detail) => Object.assign(new Error(error), { status, error, detail });
 
 async function api(request, env, url) {
@@ -80,6 +109,16 @@ async function api(request, env, url) {
   // downloads the sports list or a sport's rules when the stamp has changed.
   if (path === 'version' && method === 'GET') return shared({ v: (await catalog()).v });
   if (path === 'catalog' && method === 'GET') return shared(await catalog());
+  // Live updates of the whole app: the current bundle's version, and the bundle itself.
+  if (path === 'app/latest.json' && method === 'GET') {
+    const b = await liveBundle(env);
+    return new Response(JSON.stringify({ version: b.version, file: 'bundle-' + b.version + '.zip', size: b.zip.length, checksum: b.checksum, minNative: MIN_NATIVE }), { status: 200, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+  }
+  if (/^app\/bundle-[a-f0-9]{16}\.zip$/.test(path) && method === 'GET') {
+    const b = await liveBundle(env);
+    if (path !== 'app/bundle-' + b.version + '.zip') throw fail(404, 'old_bundle', 'That app version is no longer available.');
+    return new Response(b.zip, { status: 200, headers: { 'content-type': 'application/zip', 'cache-control': 'public, max-age=86400' } });
+  }
   if (path.startsWith('rules/') && method === 'GET') {
     const r = await rulesOf(path.slice(6));
     if (!r) throw fail(404, 'bad_sport', 'No rules for that sport.');
