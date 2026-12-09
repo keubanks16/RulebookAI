@@ -418,7 +418,7 @@ function orgOptions(c, f) {
 // ---------- Talk to text ----------
 // Tap the mic next to a box and talk; the words fill in as you speak. The iPhone app uses Apple's
 // speech recognizer (the app's own Dictation plugin); browsers that have speech recognition use theirs.
-const Talk = { on: null, base: '', handles: [], web: null, timer: 0, plugin: undefined, id: 0 };
+const Talk = { on: null, base: '', handles: [], web: null, timer: 0, plugin: undefined, id: 0, heard: 0, status: '', note: '' };
 const WebSpeech = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 function dictation() {
   if (Talk.plugin !== undefined) return Talk.plugin;
@@ -449,10 +449,14 @@ function talkUi() {
     b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
     b.setAttribute('aria-label', on ? 'Stop talking' : 'Talk to type ' + (b.dataset.v === 'q' ? 'the play' : 'the call'));
   });
-  const n = $('#listening'); if (n) n.textContent = Talk.on ? 'Listening… tap the red mic when you’re done.' : '';
+  const n = $('#listening'); if (n) n.textContent = talkLine();
 }
+// The line under the boxes: what talk to text is doing, or why it stopped without words.
+const talkLine = () => Talk.on ? (Talk.status || 'Listening… tap the red mic when you’re done.') : Talk.note;
 function talkPut(text) {
   const k = Talk.on; if (!k) return;
+  Talk.heard++;
+  if (Talk.status) { Talk.status = ''; talkUi(); }
   const max = k === 'q' ? 2000 : 500, said = String(text || '').trim();
   const v = (Talk.base && said ? Talk.base.replace(/\s*$/, ' ') : Talk.base) + said;
   S.form[k] = v.slice(0, max);
@@ -460,8 +464,10 @@ function talkPut(text) {
   // Stop on its own after a pause in talking.
   clearTimeout(Talk.timer); Talk.timer = setTimeout(talkStop, said ? 3500 : 8000);
 }
-function talkDone() {
+function talkDone(why) {
   clearTimeout(Talk.timer);
+  Talk.note = why === false ? '' : why || (Talk.on && !Talk.heard ? 'Didn’t catch any words. Tap the mic and start talking right away, or check Settings → The Rulebook AI → Microphone and Speech Recognition.' : '');
+  if (Talk.note) setTimeout(() => { if (!Talk.on && Talk.note) { Talk.note = ''; talkUi(); } }, 9000);
   Talk.handles.forEach((h) => { try { h.remove(); } catch (e) { /* gone */ } });
   Talk.handles = []; Talk.web = null; Talk.on = null;
   talkUi();
@@ -474,25 +480,34 @@ function talkStop() {
   const id = Talk.id; setTimeout(() => { if (Talk.on && Talk.id === id) talkDone(); }, 2500); // in case the final result never comes
 }
 async function talkStart(k) {
-  if (Talk.on) { const was = Talk.on; talkStop(); talkDone(); if (was === k) return; }
-  Talk.on = k; Talk.base = S.form[k] || ''; Talk.id++;
+  if (Talk.on === k) { Talk.status = 'Finishing…'; talkUi(); talkStop(); return; } // tapped the red mic: keep listening for the last words
+  if (Talk.on) { talkStop(); talkDone(false); }
+  Talk.on = k; Talk.base = S.form[k] || ''; Talk.id++; Talk.heard = 0; Talk.note = ''; Talk.status = 'Starting the mic…';
   const el = document.activeElement; if (el && el.blur) el.blur(); // keep the keyboard out of the way
   talkUi();
-  clearTimeout(Talk.timer); Talk.timer = setTimeout(talkStop, 8000);
   if (NATIVE) {
-    const P = dictation();
+    const P = dictation(), id = Talk.id;
+    let err = '';
     try {
-      Talk.handles = [await P.addListener('text', (d) => { if (Talk.on === k) talkPut(d && d.text); }), await P.addListener('stopped', () => { if (Talk.on === k) talkDone(); })];
+      Talk.handles = [
+        await P.addListener('text', (d) => { if (Talk.on === k && Talk.id === id) talkPut(d && d.text); }),
+        await P.addListener('error', (d) => { err = String((d && d.message) || ''); }),
+        await P.addListener('stopped', () => { if (Talk.on === k && Talk.id === id) talkDone(!Talk.heard && err ? 'Talk to text stopped: ' + err : ''); }),
+      ];
       await P.start();
+      // The mic is on now (after any permission questions): start the no-words timer from here.
+      if (Talk.on === k && Talk.id === id) { Talk.status = 'Listening… say the play, then tap the red mic.'; talkUi(); clearTimeout(Talk.timer); Talk.timer = setTimeout(talkStop, 10000); }
     } catch (e) {
-      talkDone();
-      alertNote((e && e.message && /Settings/.test(e.message)) ? e.message : 'Talk to text isn’t available right now.');
+      talkDone(false);
+      alertNote((e && e.message && /Settings/.test(e.message)) ? e.message : 'Talk to text couldn’t start' + (e && e.message ? ': ' + e.message : '.'));
     }
     return;
   }
+  clearTimeout(Talk.timer); Talk.timer = setTimeout(talkStop, 8000);
   try {
     const r = new WebSpeech();
     r.lang = 'en-US'; r.continuous = true; r.interimResults = true;
+    r.onstart = () => { if (Talk.web === r) { Talk.status = 'Listening… say the play, then tap the red mic.'; talkUi(); } };
     r.onresult = (ev) => { let t = ''; for (let i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript + ' '; if (Talk.on === k) talkPut(t.replace(/\s+/g, ' ')); };
     r.onerror = (ev) => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') alertNote('Microphone access is off. Turn it on in your browser settings.'); else if (ev.error !== 'no-speech' && ev.error !== 'aborted') alertNote('Couldn’t hear that. Try again.'); };
     r.onend = () => { if (Talk.web === r) talkDone(); };
@@ -515,7 +530,7 @@ function viewAsk() {
     ${showPitch ? `<label class="f">Pitching<select data-bind="pitch"><option value="">Pick one</option><option value="coach" ${f.pitch === 'coach' ? 'selected' : ''}>Coach pitch</option><option value="kid" ${f.pitch === 'kid' ? 'selected' : ''}>Kid pitch</option></select></label>` : '<div></div>'}</div>
     <div class="mic-wrap"><label class="f">The play<textarea data-bind="q" maxlength="2000" placeholder="${esc(c.placeholder)}">${esc(f.q)}</textarea></label>${micBtn('q', 'the play')}</div>
     <div class="mic-wrap"><label class="f">${esc(c.callLabel || 'What the umpire ruled (optional)')}<input data-bind="call" maxlength="500" value="${esc(f.call)}" placeholder="${esc(c.callPlaceholder || 'Called the runner out for interference')}"></label>${micBtn('call', 'the call')}</div>
-    <div class="listening" id="listening" role="status" aria-live="polite">${Talk.on ? 'Listening… tap the red mic when you’re done.' : ''}</div>
+    <div class="listening" id="listening" role="status" aria-live="polite">${esc(talkLine())}</div>
     ${S.err ? `<div class="err" role="alert">${esc(S.err)}</div>` : ''}
     <button class="btn primary block" data-act="ask" ${S.busy || out ? 'disabled' : ''}>${S.busy ? 'Checking the rules <span class="dots"><i></i><i></i><i></i></span>' : 'Get the ruling'}</button>
     ${!S.auth ? `<div class="small muted" style="text-align:center">${S.cfg.free} free rulings. No card needed.</div>` : ''}
@@ -657,7 +672,7 @@ const findRuling = (id) => (S.fresh && S.fresh.id === id ? S.fresh : (S.rulings 
 const A = {
   mic(d) { talkStart(d.v); },
   liveCheck() { liveCheck(true); },
-  tab(d) { if (Talk.on) { talkStop(); talkDone(); } S.tab = d.v; S.err = ''; if (d.v !== 'rulings') S.openId = null; render(); window.scrollTo(0, 0); },
+  tab(d) { if (Talk.on) { talkStop(); talkDone(false); } S.tab = d.v; S.err = ''; if (d.v !== 'rulings') S.openId = null; render(); window.scrollTo(0, 0); },
   sport(d) { if (S.sport !== d.v) { S.sport = d.v; store.set('sport', d.v); S.lib = null; S.libQ = ''; fixPicks(); loadLib(); } render(); },
   signIn() { S.sheet = { mode: store.get('known', false) ? 'in' : 'up', email: '' }; renderSheet(); },
   closeSheet(d, ev) { if (ev.target.classList.contains('sheet')) { S.sheet = null; renderSheet(); } },
@@ -691,7 +706,7 @@ const A = {
   },
   signOut() { api('signout', { body: {} }).catch(() => {}); signOut(); S.tab = 'ask'; render(); },
   async ask() {
-    if (Talk.on) { talkStop(); talkDone(); }
+    if (Talk.on) { talkStop(); talkDone(false); }
     const f = S.form;
     if (f.q.trim().length < 15) { S.err = 'Describe the play in a sentence or two.'; return render(); }
     if (!S.auth) { S.sheet = { mode: store.get('known', false) ? 'in' : 'up', email: '', then: 'ask' }; return renderSheet(); }
