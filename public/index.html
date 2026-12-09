@@ -116,7 +116,8 @@ a { color: inherit; }
 <div id="sheet"></div>
 
 <script type="module">
-import { SPORTS, ASK, STATES } from './sports.js';
+import * as BUNDLED from './sports.js';
+import { BUNDLE } from './bundle.js';
 import { SUPPORT_EMAIL, API_URL } from './config.js';
 
 // Running inside the iPhone app (Capacitor) instead of a browser.
@@ -134,6 +135,47 @@ const store = {
   del(k) { try { localStorage.removeItem('rb.' + k); } catch (e) { /* private mode */ } },
 };
 
+// ---------- Sports list and rules (updated without a new app build) ----------
+// The iPhone app starts with the copy built into the app. When it opens it asks the server for a tiny
+// version stamp (/api/version); only if that changed does it download the sports list (/api/catalog),
+// and a sport's rules (/api/rules/<sport>) are downloaded only when that sport's stamp changed.
+// Downloads are kept, so new rules and sports show up without an App Store update. The website always has the newest files.
+let SPORTS = BUNDLED.SPORTS, ASK = BUNDLED.ASK, STATES = BUNDLED.STATES, CAT = { v: '', rules: {} };
+function useCatalog(c) {
+  if (!c || !Array.isArray(c.sports) || !c.ask || typeof c.ask !== 'object' || !Array.isArray(c.states)) return false;
+  if (!c.sports.some((x) => x.live && c.ask[x.id])) return false;
+  SPORTS = c.sports; ASK = c.ask; STATES = c.states; CAT = { v: c.v || '', rules: c.rules || {} };
+  return true;
+}
+if (NATIVE) {
+  const saved = store.get('catalog', null);
+  // A list saved by an older build of the app is dropped; the newer built-in copy starts fresh.
+  if (!(saved && saved.bundle === (BUNDLE && BUNDLE.v) && useCatalog(saved)) && BUNDLE) CAT = { v: BUNDLE.v || '', rules: BUNDLE.rules || {} };
+}
+async function getJson(path) {
+  const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+  const t = ctl ? setTimeout(() => ctl.abort(), 10000) : 0;
+  try { const r = await fetch(BASE + '/api/' + path, ctl ? { signal: ctl.signal } : {}); if (!r.ok) throw new Error('http ' + r.status); return await r.json(); }
+  finally { if (t) clearTimeout(t); }
+}
+let lastCheck = 0;
+async function checkForUpdates() {
+  if (!NATIVE) return;
+  lastCheck = Date.now();
+  let ver; try { ver = await getJson('version'); } catch (e) { return; }
+  if (!ver || !ver.v || ver.v === CAT.v) return; // nothing new: download nothing
+  let c; try { c = await getJson('catalog'); } catch (e) { return; }
+  if (!c || c.v === CAT.v) return;
+  const before = CAT.rules[S.sport];
+  if (!useCatalog(c)) return;
+  store.set('catalog', Object.assign({}, c, { bundle: BUNDLE && BUNDLE.v }));
+  if (!SPORTS.some((x) => x.live && x.id === S.sport)) { S.sport = 'baseball'; store.set('sport', S.sport); S.lib = null; }
+  if (S.lib && CAT.rules[S.sport] !== before) S.lib = null;
+  fixPicks();
+  if (!S.lib) loadLib(); else render();
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - lastCheck > 30 * 60000) checkForUpdates(); });
+
 // ---------- State ----------
 const S = {
   tab: 'ask', sport: SPORTS.some((x) => x.live && x.id === store.get('sport', '')) ? store.get('sport', '') : 'baseball', state: store.get('state', ''), lib: null, libErr: false,
@@ -147,6 +189,8 @@ const S = {
   sheet: null,
 };
 const cfgAsk = () => ASK[S.sport];
+const official = (sport) => (ASK[sport] || {}).official || 'umpire';
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
 // ---------- Sign-in (The Rulebook AI's own accounts) ----------
 function setAuth(d) { S.auth = { email: d.email, token: d.token }; store.set('auth', S.auth); }
@@ -167,9 +211,25 @@ async function api(path, opts) {
 async function loadMe() { if (!S.auth) return; try { S.me = (await api('me')).me; } catch (e) { /* shown when they act */ } render(); }
 async function loadSuggestions() { try { S.suggestions = (await api('suggestions')).suggestions; } catch (e) { S.suggestions = []; } render(); }
 async function loadRulings() { if (!S.auth) return; try { S.rulings = (await api('rulings')).rulings; } catch (e) { S.rulings = S.rulings || []; } render(); }
+const okLib = (m) => !!(m && Array.isArray(m.ORGS) && Array.isArray(m.NFHS));
 async function loadLib() {
   if (S.lib) return;
-  try { S.lib = await import(cfgAsk().rules); S.libErr = false; } catch (e) { S.libErr = true; }
+  const sp = S.sport;
+  let lib = null;
+  if (NATIVE) {
+    // Use the last download or the copy in the app when it's the current version; download only when it isn't.
+    const saved = store.get('rules.' + sp, null), want = CAT.rules[sp];
+    const builtIn = !!(BUNDLE && BUNDLE.rules && BUNDLE.rules[sp] && BUNDLE.rules[sp] === want);
+    if (saved && okLib(saved.lib) && want && saved.v === want) lib = saved.lib;
+    else if (!want || builtIn) lib = null; // the built-in copy (loaded below) is current, or the version is unknown
+    else {
+      try { const d = await getJson('rules/' + encodeURIComponent(sp)); if (okLib(d.lib)) { lib = d.lib; store.set('rules.' + sp, { v: d.v, lib }); } } catch (e) { /* offline */ }
+      if (!lib && saved && okLib(saved.lib)) lib = saved.lib;
+    }
+  }
+  if (!lib && BUNDLED.ASK[sp]) { try { lib = await import(BUNDLED.ASK[sp].rules); } catch (e) { lib = null; } }
+  if (S.sport !== sp) return; // switched sports while loading
+  S.lib = lib; S.libErr = !lib;
   fixPicks();
   render();
 }
@@ -201,6 +261,19 @@ function stateSelect() {
 // ---------- Views ----------
 const orgLabel = (id) => { const o = S.lib && S.lib.ORGS.find((x) => x.id === id); return (o && o.name) || (cfgAsk().orgNames || {})[id] || id.toUpperCase(); };
 const rulingOrg = (x) => x.orgName || orgLabel(x.org);
+// A rule cited in a ruling. "Verified" means the Worker matched it to a line in the rules library;
+// the library line and its official source links are shown. Anything else is the AI's own reading of the book.
+const safeLinks = (r) => (Array.isArray(r.links) ? r.links : []).filter((l) => l && /^https:\/\//.test(String(l.url || '')));
+function ruleItem(r) {
+  const links = safeLinks(r);
+  const tag = r.verified ? ' <span class="tag ok">✓ Verified</span>'
+    : r.verified === false ? ' <span class="muted small">(the AI’s reading of the book, not verified)</span>'
+    : r.fromSummary === false ? ' <span class="muted small">(from the AI’s knowledge of the book)</span>' : '';
+  return `<li><b>${esc(r.source)}</b>${tag}<div>${esc(r.text)}</div>`
+    + (r.verified && r.quote ? `<div class="small muted" style="margin-top:2px">Rules library${r.section ? ' · ' + esc(r.section) : ''}: “${esc(r.quote)}”</div>` : '')
+    + (links.length ? `<div class="small src" style="margin-top:2px">${links.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${r.verified ? 'Official source: ' : 'Look it up: '}${esc(l.t || 'Official source')} ↗</a>`).join('')}</div>` : '')
+    + '</li>';
+}
 function badge() {
   const m = S.me;
   $('#badge').innerHTML = !S.auth ? '<button class="pill" data-act="signIn">Sign in</button>'
@@ -212,19 +285,20 @@ function sportChips() {
 function rulingCard(x) {
   const a = x.answer || {};
   const conf = { high: 'High confidence', medium: 'Medium confidence', low: 'Low confidence' }[a.confidence] || '';
-  const ump = { right: 'Umpire’s call looks right', wrong: 'Umpire’s call looks wrong', judgment: 'Judgment call' }[a.umpireCall] || '';
+  const off = official(x.sport);
+  const ump = { right: cap(off) + '’s call looks right', wrong: cap(off) + '’s call looks wrong', judgment: 'Judgment call' }[a.umpireCall] || '';
   const when = new Date(x.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   return `<section class="card stack">
     <div class="small muted">${esc([rulingOrg(x), x.division, when].filter(Boolean).join(' · '))}</div>
-    <div><span class="lbl">What happened</span><div class="q">${esc(x.q)}</div>${x.call ? `<div class="small" style="margin-top:4px"><b>Umpire ruled:</b> ${esc(x.call)}</div>` : ''}</div>
+    <div><span class="lbl">What happened</span><div class="q">${esc(x.q)}</div>${x.call ? `<div class="small" style="margin-top:4px"><b>${cap(off)} ruled:</b> ${esc(x.call)}</div>` : ''}</div>
     <div class="ruling"><span class="lbl">Ruling</span><b>${esc(a.ruling || '')}</b><div class="row" style="margin-top:8px">${conf ? `<span class="tag">${conf}</span>` : ''}${ump ? `<span class="tag ${a.umpireCall === 'wrong' ? 'bad' : a.umpireCall === 'right' ? 'ok' : ''}">${ump}</span>` : ''}</div></div>
     ${a.explanation ? `<div><span class="lbl">Why</span>${esc(a.explanation)}</div>` : ''}
-    ${(a.rules || []).length ? `<div><span class="lbl">Rules that apply</span><ul class="plain">${a.rules.map((r) => `<li><b>${esc(r.source)}</b>${r.fromSummary === false ? ' <span class="muted small">(from the AI’s knowledge of the book)</span>' : ''}<div>${esc(r.text)}</div></li>`).join('')}</ul></div>` : ''}
+    ${(a.rules || []).length ? `<div><span class="lbl">Rules that apply</span><ul class="plain">${a.rules.map(ruleItem).join('')}</ul></div>` : ''}
     ${a.assumes ? `<div><span class="lbl">This assumes</span>${esc(a.assumes)}</div>` : ''}
     ${(a.questions || []).length ? `<div><span class="lbl">Would change the ruling</span><ul class="plain">${a.questions.map((q) => `<li>${esc(q)}</li>`).join('')}</ul></div>` : ''}
-    ${a.askUmpire ? `<div><span class="lbl">How to ask the umpire</span>“${esc(a.askUmpire)}”</div>` : ''}
+    ${a.askUmpire ? `<div><span class="lbl">How to ask the ${off}</span>“${esc(a.askUmpire)}”</div>` : ''}
     ${a.cut ? '<p class="small err" style="margin:0">The answer was cut off, so part of it may be missing. Ask again for the full version.</p>' : ''}
-    <p class="small muted" style="margin:0">AI reading of the rules, not an official ruling. Umpires and the tournament director have the final say, and judgment calls can’t be protested.</p>
+    <p class="small muted" style="margin:0">AI reading of the rules, not an official ruling. The officials and the tournament director have the final say, and judgment calls can’t be protested.</p>
     <div class="row"><button class="btn sm dark" data-act="more" data-id="${esc(x.id)}">Add detail &amp; ask again</button><button class="btn sm" data-act="share" data-id="${esc(x.id)}">Share</button><button class="btn sm ghost" data-act="del" data-id="${esc(x.id)}">Delete</button></div>
   </section>`;
 }
@@ -279,7 +353,7 @@ function viewAsk() {
     <div class="two"><label class="f">Age group<select data-bind="age"><option value="">Pick one</option>${c.ages.map((a) => `<option ${f.age === a ? 'selected' : ''}>${a}</option>`).join('')}</select></label>
     ${showPitch ? `<label class="f">Pitching<select data-bind="pitch"><option value="">Pick one</option><option value="coach" ${f.pitch === 'coach' ? 'selected' : ''}>Coach pitch</option><option value="kid" ${f.pitch === 'kid' ? 'selected' : ''}>Kid pitch</option></select></label>` : '<div></div>'}</div>
     <label class="f">The play<textarea data-bind="q" maxlength="2000" placeholder="${esc(c.placeholder)}">${esc(f.q)}</textarea></label>
-    <label class="f">What the umpire ruled (optional)<input data-bind="call" maxlength="500" value="${esc(f.call)}" placeholder="Called the runner out for interference"></label>
+    <label class="f">${esc(c.callLabel || 'What the umpire ruled (optional)')}<input data-bind="call" maxlength="500" value="${esc(f.call)}" placeholder="${esc(c.callPlaceholder || 'Called the runner out for interference')}"></label>
     ${S.err ? `<div class="err" role="alert">${esc(S.err)}</div>` : ''}
     <button class="btn primary block" data-act="ask" ${S.busy || out ? 'disabled' : ''}>${S.busy ? 'Checking the rules <span class="dots"><i></i><i></i><i></i></span>' : 'Get the ruling'}</button>
     ${!S.auth ? `<div class="small muted" style="text-align:center">${S.cfg.free} free rulings. No card needed.</div>` : ''}
@@ -306,7 +380,7 @@ function libResults(org, q) {
   const srcs = (list) => list.length ? `<div class="small src">${list.map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.t)} ↗</a>`).join('')}</div>` : '';
   const none = (name) => `<p class="muted">Nothing in ${esc(name)} matches “${esc(q)}”.</p>`;
   if (org === 'obr') return `<div class="small muted">MLB’s Official Baseball Rules (OBR) are what USSSA builds on. This is a short list of where they differ from the NFHS book; the full OBR is linked.</div>${srcs([m.OBR_LINK])}${block(m.OBR) || none('the MLB rules list')}`;
-  if (org === 'nfhs') return `<div class="small muted">National Federation of State High School Associations ${S.sport === 'softball' ? 'softball ' : ''}rules, in plain words. Most tournaments use these for anything their own rules don’t cover.</div>${srcs([m.NFHS_LINK])}${block(m.NFHS) || none('the NFHS summaries')}`;
+  if (org === 'nfhs') return `<div class="small muted">National Federation of State High School Associations ${cfgAsk().nfhsWord ? esc(cfgAsk().nfhsWord) + ' ' : ''}rules, in plain words. Most tournaments use these for anything their own rules don’t cover.</div>${srcs([m.NFHS_LINK])}${block(m.NFHS) || none('the NFHS summaries')}`;
   const o = m.ORGS.find((x) => x.id === org) || m.ORGS[0];
   let body = block(o.sections);
   // An event that plays under another entry's rules (say a USSSA event) shows those rules with it.
@@ -317,14 +391,14 @@ function libResults(org, q) {
   if (terms.length && o.fallback === 'nfhs') { const n = block(m.NFHS); if (n) more = `<h3 style="margin:6px 0 0">From the NFHS rules (${esc(o.name)} falls back on these)</h3>${n}`; }
   else if (terms.length && o.fallback === 'obr') { const n = block(m.OBR); if (n) more = `<h3 style="margin:6px 0 0">From MLB’s rules (${esc(o.name)} falls back on these, not NFHS)</h3>${n}`; }
   else if (terms.length && o.fallback === 'usssa' && book && book !== o && book !== parent) { const n = block(book.sections); if (n) more = `<h3 style="margin:6px 0 0">From the USSSA Fastpitch rules (${esc(o.name)} falls back on these)</h3>${n}`; }
-  const fbText = o.fallback === 'nfhs' ? 'Falls back on the NFHS book.' : o.fallback === 'obr' ? 'Falls back on MLB’s Official Baseball Rules, not NFHS.' : o.fallback === 'ncaa' ? 'Falls back on the NCAA softball rule book.' : o.fallback === 'usa' ? (o.id === 'usasb' ? '' : 'Falls back on the USA Softball rule book.') : o.fallback === 'usssa' ? (o.id === 'usssa' ? '' : 'Falls back on the USSSA Fastpitch rule book.') : o.fallback === 'unknown' ? 'Which book it falls back on varies by event.' : '';
+  const fbText = ((cfgAsk().fallbackText || {})[o.fallback]) || (o.fallback === 'nfhs' ? 'Falls back on the NFHS book.' : o.fallback === 'obr' ? 'Falls back on MLB’s Official Baseball Rules, not NFHS.' : o.fallback === 'ncaa' ? 'Falls back on the NCAA softball rule book.' : o.fallback === 'usa' ? (o.id === 'usasb' ? '' : 'Falls back on the USA Softball rule book.') : o.fallback === 'usssa' ? (o.id === 'usssa' ? '' : 'Falls back on the USSSA Fastpitch rule book.') : o.fallback === 'unknown' ? 'Which book it falls back on varies by event.' : '');
   return `<div class="small muted">${esc(o.note || '')}${fbText ? ' <b>' + fbText + '</b>' : ''}</div>${srcs(o.src || [])}${body || (more ? '' : none(o.name + '’s rules'))}${more}`;
 }
 function viewLibrary() {
   if (S.libErr) return '<h2>Rules library</h2><section class="card stack"><div>The rules didn’t load.</div><button class="btn" data-act="retryLib">Try again</button></section>';
   if (!S.lib) return '<h2>Rules library</h2><p class="muted">Loading…</p>';
   const ids = libIds().filter(inState);
-  const name = (id) => id === 'nfhs' ? (S.sport === 'softball' ? 'NFHS Softball' : 'NFHS') : id === 'obr' ? 'MLB (OBR)' : (orgOf(id) || {}).short || orgLabel(id);
+  const name = (id) => id === 'nfhs' ? (cfgAsk().nfhsChip || 'NFHS') : id === 'obr' ? 'MLB (OBR)' : (orgOf(id) || {}).short || orgLabel(id);
   const chip = (id) => `<button class="chip" data-act="libOrg" data-v="${id}" aria-pressed="${S.libOrg === id}">${esc(name(id))}</button>`;
   const mine = ids.filter(isMine), rest = ids.filter((id) => !mine.includes(id));
   const chips = S.state
@@ -335,7 +409,7 @@ function viewLibrary() {
   <div class="stack">${sportChips()}
   <section class="card stack" style="gap:6px">${stateSelect()}<div class="small muted">Pick a state to see its tournaments. National rule books always show.</div></section>
   ${chips}
-  <input type="search" id="libq" placeholder="Search these rules (try “time limit” or “${S.sport === 'softball' ? 'run rule' : 'balk'}”)" value="${esc(S.libQ)}" aria-label="Search the rules">
+  <input type="search" id="libq" placeholder="Search these rules (try “time limit” or “${esc(cfgAsk().searchHint || 'balk')}”)" value="${esc(S.libQ)}" aria-label="Search the rules">
   <div class="stack" id="libres">${libResults(S.libOrg, S.libQ)}</div>
   <section class="card row" style="justify-content:space-between"><div style="flex:1;min-width:180px"><b>Don’t see your tournament?</b><div class="small muted">Send us its rules and we’ll look at adding them.</div></div><button class="btn sm dark" data-act="suggest">Suggest rules</button></section>
   <p class="small muted">These are summaries written for coaches, not the official text. The rules sheet at your event wins.</p></div>`;
@@ -363,7 +437,7 @@ function viewAccount() {
     <section class="card stack">${plan}${S.err ? `<div class="err" role="alert">${esc(S.err)}</div>` : ''}</section>${helpCard()}${admin}
     <section class="card stack"><button class="btn" data-act="signOut">Sign out</button><button class="btn ghost sm" data-act="deleteAccount">Delete account</button></section></div>${foot()}`;
 }
-const foot = () => '<p class="small muted" style="margin-top:18px">The Rulebook AI gives an AI reading of the rules to help coaches and parents. It isn’t affiliated with any tournament organization, the NFHS or MLB, and it isn’t an official ruling. <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>';
+const foot = () => '<p class="small muted" style="margin-top:18px">The Rulebook AI gives an AI reading of the rules to help coaches and parents. It isn’t affiliated with any tournament organization, the NFHS, the NCAA or MLB, and it isn’t an official ruling. <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>';
 
 const TABS = [['ask', '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9.8 9.6a2.3 2.3 0 1 1 3.3 2.1c-.7.4-1.1.9-1.1 1.7M12 16.4v.1"/>', 'Ask'], ['rulings', '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 11h6M9 15h6"/>', 'Rulings'], ['library', '<path d="M12 6.5C10 5 7 4.6 4 5.2v13c3-.6 6-.2 8 1.3 2-1.5 5-1.9 8-1.3v-13c-3-.6-6-.2-8 1.3zM12 6.5v13"/>', 'Library'], ['account', '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-4 4.3-6 8-6s6.8 2 8 6"/>', 'Account']];
 function render() {
@@ -479,7 +553,7 @@ const A = {
   },
   async share(d) {
     const x = findRuling(d.id); if (!x) return; const a = x.answer || {};
-    const text = ['Rulebook check (' + rulingOrg(x) + (x.division ? ', ' + x.division : '') + ')', 'What happened: ' + x.q, x.call ? 'Umpire ruled: ' + x.call : null, '', 'Ruling: ' + (a.ruling || ''), a.explanation || null, '', (a.rules || []).length ? 'Rules: ' + a.rules.map((r) => r.source + ': ' + r.text).join(' | ') : null, '', 'AI reading of the rules from The Rulebook AI. The umpires and tournament director have the final say.'].filter((l) => l != null).join('\n');
+    const text = ['Rulebook check (' + rulingOrg(x) + (x.division ? ', ' + x.division : '') + ')', 'What happened: ' + x.q, x.call ? cap(official(x.sport)) + ' ruled: ' + x.call : null, '', 'Ruling: ' + (a.ruling || ''), a.explanation || null, '', (a.rules || []).length ? 'Rules: ' + a.rules.map((r) => r.source + ': ' + r.text + (r.verified ? ' (verified)' : '') + safeLinks(r).slice(0, 1).map((l) => ' ' + l.url).join('')).join(' | ') : null, '', 'AI reading of the rules from The Rulebook AI. The officials and tournament director have the final say.'].filter((l) => l != null).join('\n');
     try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); S.err = ''; alertNote('Copied.'); } } catch (e) { /* cancelled */ }
   },
   async del(d) {
@@ -584,6 +658,7 @@ if (params.get('tab') === 'account' || params.get('subscribed')) S.tab = 'accoun
 if (params.get('subscribed')) { history.replaceState(null, '', location.pathname); setTimeout(() => { alertNote('You’re subscribed. Unlimited rulings are on.'); loadMe(); }, 2500); }
 render();
 loadLib();
+checkForUpdates();
 api('config', { auth: false }).then((c) => { S.cfg = c; render(); }).catch(() => {});
 loadMe();
 </script>

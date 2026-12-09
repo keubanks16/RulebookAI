@@ -1,6 +1,7 @@
 import assert from 'node:assert';
 import worker, { repair, stripeSigned } from '../src/worker.js';
-import { ENGINES } from '../src/sports/index.js';
+import { ENGINES, LIBS } from '../src/sports/index.js';
+import { verifyRules } from '../src/sports/cite.js';
 import { SPORTS, ASK, STATES } from '../public/sports.js';
 import { createHmac } from 'node:crypto';
 
@@ -36,6 +37,28 @@ assert.equal(sb.division(sb.clean({ org: 'usssa', age: '8U', pitch: 'coach' })),
 assert.equal(sb.division(sb.clean({ org: 'usssa', age: '16U', pitch: 'coach' })), '16U');
 assert.equal(sb.clean({ org: 'tl', age: '9U' }).org, 'other'); // a baseball org is not a softball org
 assert.equal(sb.orgName('alliance'), 'Alliance Fastpitch');
+// basketball: every org builds, uses basketball books only, and AAU girls gets both NFHS and NCAA
+const bk = ENGINES.basketball, bkLib = await import('../public/rules/basketball.js');
+assert(SPORTS.find((x) => x.id === 'basketball').live);
+for (const org of ASK.basketball.orgs) for (const age of ['', ...ASK.basketball.ages]) {
+  const p = bk.buildPrompt(bk.clean({ org, age, pitch: 'coach' }), 'Defender slides over and they collide outside the restricted area.', 'Charge');
+  assert(p.includes('<situation>') && p.length < 40000, org + age);
+  assert(!p.includes('undefined') && !p.includes('[object'), 'bad prompt ' + org + age);
+  assert(!/Official Baseball Rules|\bOBR\b|balk|softball/i.test(p), 'other sport in basketball prompt ' + org);
+  assert(p.includes('NFHS basketball rules') && p.includes('This is BASKETBALL'), org);
+}
+for (const o of bkLib.ORGS) {
+  assert(ASK.basketball.orgs.includes(o.id), 'basketball org not on the Ask list: ' + o.id);
+  for (const st of o.states || (o.state ? [o.state] : [])) assert(STATES.some((x) => x.id === st), 'unknown state on ' + o.id);
+  assert(o.sections.length && o.sections.every((x) => x.h && x.rules.length), o.id);
+  assert(o.src && o.src.length, 'no source for ' + o.id);
+}
+assert(bk.buildPrompt(bk.clean({ org: 'aaugirls', age: '15U' }), 'A play happened here.', '').includes('NCAA basketball rules'));
+assert(!bk.buildPrompt(bk.clean({ org: 'aauboys', age: '15U' }), 'A play happened here.', '').includes('NCAA basketball rules'));
+assert.equal(bk.division(bk.clean({ org: 'ghsa', age: 'High school', pitch: 'kid' })), 'High school');
+assert.equal(bk.clean({ org: 'usssa', age: '10U' }).org, 'other'); // a baseball org is not a basketball org
+assert.equal(bk.orgName('ghsa'), 'GHSA (Georgia high school)');
+assert.equal(bk.orgName('nfhs'), 'NFHS Basketball');
 const bbLib = await import('../public/rules/baseball.js');
 const inSt = (lib, st) => lib.ORGS.filter((o) => (o.states || [o.state]).includes(st)).map((o) => o.id);
 assert.deepEqual(inSt(bbLib, 'GA'), ['tl', 'sga', 'gs', 'usssaga', 'ncs']);
@@ -217,6 +240,52 @@ globalThis.fetch = async (u, o) => { if (String(u).includes('anthropic')) { cons
 const sbAsk = await call('ask', { body: { sport: 'softball', org: 'afinvite', age: '16U', q: 'Runner on first left before the pitcher released the ball.' }, token: owner });
 assert.equal(sbAsk.status, 200); assert.equal(sbAsk.d.ruling.sport, 'softball'); assert.equal(sbAsk.d.ruling.division, '16U');
 assert.equal((await call('rulings', { token: owner })).d.rulings[0].orgName, 'American Freedom Invite');
+
+// ----- verified rule citations -----
+{
+  const cites = [];
+  const p = ENGINES.basketball.buildPrompt(ENGINES.basketball.clean({ org: 'ghsa', age: 'High school' }), 'A play happened here.', '', cites);
+  assert(cites.length > 10 && p.includes('[R1] ') && p.includes('[R' + cites.length + '] ') && p.includes('"ref"'));
+  const ghsaLine = cites.findIndex((x) => /35-second shot clock/.test(x.text)) + 1;
+  assert(ghsaLine > 0 && cites[ghsaLine - 1].links[0].url === 'https://www.ghsa.net/node/16467');
+  const nfhsLine = cites.findIndex((x) => /two direct technicals/.test(x.text)) + 1;
+  const out = verifyRules([
+    { source: 'GHSA', text: 'Varsity uses a 35-second shot clock.', ref: 'R' + ghsaLine },
+    { source: 'NFHS 10-5', text: 'Coach ejected.', ref: '[R' + nfhsLine + ']' },
+    { source: 'NFHS 4-22-3', text: 'Something from memory.', ref: '' },
+    { source: 'Made up', text: 'A fake tag.', ref: 'R9999' },
+  ], cites, LIBS.basketball);
+  assert.equal(out[0].verified, true); assert.equal(out[0].quote, cites[ghsaLine - 1].text); assert.equal(out[0].links[0].url, 'https://www.ghsa.net/node/16467');
+  assert.equal(out[1].verified, true); assert.equal(out[1].links[0].url, LIBS.basketball.NFHS_LINK.url);
+  assert.equal(out[2].verified, false); assert.equal(out[2].links[0].url, LIBS.basketball.NFHS_LINK.url); // pointed at the book, not verified
+  assert.equal(out[3].verified, false); assert.deepEqual(out[3].links, []);
+  assert(cites.every((x) => x.links.every((l) => /^https:\/\//.test(l.url))));
+  // every sport's prompts tag their lines the same way
+  for (const sp of ['baseball', 'softball']) { const cs = []; ENGINES[sp].buildPrompt(ENGINES[sp].clean({ org: 'nfhs' }), 'A play happened here.', '', cs); assert(cs.length && cs[0].links.length, sp); }
+  assert.equal(repair('{"ruling":"x","rules":[{"source":"a","text":"b","ref":"R3","fromSummary":true}]}').rules[0].ref, 'R3');
+  assert.equal(repair('{"ruling": "x", "rules": [{"source": "a", "text": "b", "ref": "R4", "fromSum').rules[0].ref, 'R4');
+}
+
+// ----- rule updates without a new app build -----
+const catRes = await worker.fetch(new Request('https://x.test/api/catalog', { headers: { origin: 'capacitor://localhost' } }), {});
+assert.equal(catRes.status, 200); assert.equal(catRes.headers.get('access-control-allow-origin'), 'capacitor://localhost');
+const cat = await catRes.json();
+assert(cat.v && cat.sports.find((x) => x.id === 'basketball').live && cat.ask.basketball && cat.states.length === 50);
+assert.deepEqual(Object.keys(cat.rules).sort(), ['baseball', 'basketball', 'softball']);
+for (const sp of Object.keys(cat.rules)) {
+  const r = await call('rules/' + sp);
+  assert.equal(r.status, 200); assert.equal(r.d.v, cat.rules[sp]); assert(r.d.lib.ORGS.length && r.d.lib.NFHS.length && r.d.lib.UPDATED);
+}
+assert.equal((await call('rules/basketball')).d.lib.ORGS.find((o) => o.id === 'ghsa').state, 'GA');
+assert.equal((await call('rules/football')).status, 404);
+assert.equal((await call('rules/constructor')).status, 404);
+assert.equal((await call('catalog')).d.v, cat.v); // same rules, same version
+assert.deepEqual((await call('version')).d, { v: cat.v }); // the tiny check the app makes when it opens
+// a basketball ruling is saved as basketball
+globalThis.fetch = async (u, o) => { if (String(u).includes('anthropic')) { assert(JSON.parse(o.body).messages[0].content.includes('This is BASKETBALL')); return new Response(JSON.stringify({ content: [{ type: 'text', text: '{"ruling":"Blocking foul.","confidence":"medium","umpireCall":"","explanation":"e","rules":[{"source":"NFHS","text":"Bonus is two shots on the fifth foul.","ref":"R1","fromSummary":true},{"source":"NFHS 4-23","text":"Guarding position.","ref":"","fromSummary":false}],"questions":[]}' }], stop_reason: 'end_turn' })); } throw new Error('unexpected fetch ' + u); };
+const bkAsk = await call('ask', { body: { sport: 'basketball', org: 'ghsa', age: 'High school', q: 'Defender slid under the shooter after he left the floor.' }, token: owner });
+assert.equal(bkAsk.status, 200); assert.equal(bkAsk.d.ruling.sport, 'basketball');
+assert.equal(bkAsk.d.ruling.answer.rules[0].verified, true); assert(bkAsk.d.ruling.answer.rules[0].links[0].url.startsWith('https://www.ghsa.net')); assert.equal(bkAsk.d.ruling.answer.rules[1].verified, false); assert.equal((await call('rulings', { token: owner })).d.rulings[0].orgName, 'GHSA (Georgia high school)');
 
 // ----- the iPhone app: cross-origin access and Apple purchases -----
 const pre = await worker.fetch(new Request('https://x.test/api/ask', { method: 'OPTIONS', headers: { origin: 'capacitor://localhost' } }), env);

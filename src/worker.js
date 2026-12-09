@@ -34,8 +34,10 @@
 //   App Store Server Notifications V2 address to give Apple: https://<your-site>/api/apple-notifications
 // Bindings (already in wrangler.jsonc): DB = the D1 database, ASSETS = the public/ folder.
 
-import { ENGINES } from './sports/index.js';
+import { ENGINES, LIBS } from './sports/index.js';
 import { SPORTS } from '../public/sports.js';
+import { catalog, rulesOf } from './catalog.js';
+import { verifyRules } from './sports/cite.js';
 
 const DEFAULT_MODEL = 'claude-sonnet-5-5';
 const SESSION_DAYS = 90, PW_ITER = 100000;
@@ -65,6 +67,8 @@ export default {
   }
 };
 
+const shared = (body) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=300' } });
+
 const fail = (status, error, detail) => Object.assign(new Error(error), { status, error, detail });
 
 async function api(request, env, url) {
@@ -72,6 +76,15 @@ async function api(request, env, url) {
   if (path === 'stripe-webhook' && method === 'POST') return stripeWebhook(request, env);
   if (path === 'apple-notifications' && method === 'POST') return appleNotification(request, env);
   if (path === 'config' && method === 'GET') return json(200, config(env));
+  // Rule updates for the iPhone app. It asks for the tiny version stamp when it opens, and only
+  // downloads the sports list or a sport's rules when the stamp has changed.
+  if (path === 'version' && method === 'GET') return shared({ v: (await catalog()).v });
+  if (path === 'catalog' && method === 'GET') return shared(await catalog());
+  if (path.startsWith('rules/') && method === 'GET') {
+    const r = await rulesOf(path.slice(6));
+    if (!r) throw fail(404, 'bad_sport', 'No rules for that sport.');
+    return shared(r);
+  }
 
   // Requests that change something must come from this site.
   if (method !== 'GET') {
@@ -217,7 +230,8 @@ async function ask(env, user, body) {
   if (!comp && day && day.n >= num(env.DAILY_CAP, 40)) throw fail(429, 'daily_cap', 'You’ve hit today’s limit. Try again tomorrow.');
 
   const c = engine.clean(body);
-  const prompt = engine.buildPrompt(c, q.replace(/<\/?(situation|umpire_call)>/gi, ''), call.replace(/<\/?(situation|umpire_call)>/gi, ''));
+  const cites = [];
+  const prompt = engine.buildPrompt(c, q.replace(/<\/?(situation|umpire_call)>/gi, ''), call.replace(/<\/?(situation|umpire_call)>/gi, ''), cites);
   let r;
   try {
     r = await fetch('https://api.anthropic.com/v1/messages', {
@@ -235,6 +249,8 @@ async function ask(env, user, body) {
   const answer = repair(text);
   if (!answer || !answer.ruling) throw fail(502, 'no_answer', 'No ruling came back. Try again; this one didn’t count.');
   if (data && data.stop_reason === 'max_tokens') answer.cut = true;
+  // Citations: a rule is "verified" only when it points at a reference line that was actually sent.
+  answer.rules = verifyRules(answer.rules, cites, LIBS[sport.id]);
 
   const row = { id: crypto.randomUUID(), at: Date.now(), sport: sport.id, org: c.org, division: engine.division(c), q, call, answer };
   await env.DB.batch([
@@ -261,8 +277,8 @@ export function repair(raw) {
     const ruling = str('ruling');
     if (!ruling) return null;
     const rules = [];
-    const re = /\{\s*"source"\s*:\s*"((?:[^"\\]|\\.)*)"\s*,\s*"text"\s*:\s*"((?:[^"\\]|\\.)*)"/g;
-    let m; while ((m = re.exec(t)) && rules.length < 5) { try { rules.push({ source: JSON.parse('"' + m[1] + '"'), text: JSON.parse('"' + m[2] + '"'), fromSummary: true }); } catch (e) { /* skip */ } }
+    const re = /\{\s*"source"\s*:\s*"((?:[^"\\]|\\.)*)"\s*,\s*"text"\s*:\s*"((?:[^"\\]|\\.)*)"(?:\s*,\s*"ref"\s*:\s*"(R?\d{0,4})")?/g;
+    let m; while ((m = re.exec(t)) && rules.length < 5) { try { rules.push({ source: JSON.parse('"' + m[1] + '"'), text: JSON.parse('"' + m[2] + '"'), ref: m[3] || '', fromSummary: true }); } catch (e) { /* skip */ } }
     o = { ruling, confidence: str('confidence'), umpireCall: str('umpireCall'), explanation: str('explanation'), assumes: str('assumes'), askUmpire: str('askUmpire'), rules, cut: true };
   }
   // Keep only the fields the app shows, as plain text of a sensible size.
@@ -272,7 +288,7 @@ export function repair(raw) {
     confidence: ['high', 'medium', 'low'].includes(o.confidence) ? o.confidence : '',
     umpireCall: ['right', 'wrong', 'judgment'].includes(o.umpireCall) ? o.umpireCall : '',
     explanation: s(o.explanation, 1500),
-    rules: (Array.isArray(o.rules) ? o.rules : []).slice(0, 5).filter((r) => r && typeof r === 'object').map((r) => ({ source: s(r.source, 120), text: s(r.text, 400), fromSummary: r.fromSummary !== false })),
+    rules: (Array.isArray(o.rules) ? o.rules : []).slice(0, 5).filter((r) => r && typeof r === 'object').map((r) => ({ source: s(r.source, 120), text: s(r.text, 400), fromSummary: r.fromSummary !== false, ref: s(r.ref, 12) })),
     assumes: s(o.assumes, 600),
     questions: (Array.isArray(o.questions) ? o.questions : []).slice(0, 4).map((x) => s(x, 200)).filter(Boolean),
     askUmpire: s(o.askUmpire, 400),
