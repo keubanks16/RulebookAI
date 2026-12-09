@@ -422,7 +422,22 @@ const Talk = { on: null, base: '', handles: [], web: null, timer: 0, plugin: und
 const WebSpeech = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 function dictation() {
   if (Talk.plugin !== undefined) return Talk.plugin;
-  try { Talk.plugin = NATIVE ? ((CAP.registerPlugin && CAP.registerPlugin('Dictation')) || (CAP.Plugins && CAP.Plugins.Dictation) || null) : null; } catch (e) { Talk.plugin = null; }
+  // The Dictation plugin is the app's own, registered when the screen loads, so it isn't in
+  // Capacitor.Plugins; talk to it through the native bridge directly (what @capacitor/core does).
+  Talk.plugin = null;
+  try {
+    if (NATIVE && CAP.Plugins && CAP.Plugins.Dictation) Talk.plugin = CAP.Plugins.Dictation;
+    else if (NATIVE && typeof CAP.nativePromise === 'function' && typeof CAP.nativeCallback === 'function') {
+      const call = (m, o) => CAP.nativePromise('Dictation', m, o || {});
+      Talk.plugin = {
+        available: () => call('available'), start: () => call('start'), stop: () => call('stop'),
+        addListener: async (eventName, cb) => {
+          const callbackId = CAP.nativeCallback('Dictation', 'addListener', { eventName }, cb);
+          return { remove: () => call('removeListener', { callbackId, eventName }).catch(() => {}) };
+        },
+      };
+    }
+  } catch (e) { Talk.plugin = null; }
   return Talk.plugin;
 }
 const canTalk = () => (NATIVE ? !!dictation() : !!WebSpeech);
