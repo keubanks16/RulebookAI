@@ -52,6 +52,10 @@ When the iPhone app opens (or comes back after 30 minutes) it asks the Worker fo
 
 A new App Store build is only needed for changes to the app's screens or code (`public/index.html`), not for rules. Apps from before this was added (1.0) need one update to get it.
 
+## Talk to text
+
+Each box on the Ask screen has a mic button: tap it, describe the play out loud, and the words fill in as you talk (it stops after a short pause or when you tap the red mic again). The iPhone app uses Apple's speech recognizer through the app's own small plugin (`native/ios/App/DictationPlugin.swift`, loaded by `RulebookViewController.swift`; `scripts/ios-setup.sh` copies them in and adds the microphone and speech-recognition permission messages). On the website it uses the browser's speech recognition where there is one (Chrome, Edge, Safari); the mic is hidden where there isn't.
+
 ## Verified rule citations
 
 Every reference rule line the AI is sent is tagged (`[R12]`), and the AI cites the tag of the line it used. The Worker checks each tag against the lines it actually sent (`src/sports/cite.js`): a match is shown as **✓ Verified** with the rules-library line and its official source link (the entry's `src` links, or the sport's `NFHS_LINK` / `OBR_LINK`). A rule from the AI's own knowledge is labeled as not verified, with a link to the book it names when there is one. Keep every entry's `src` pointing at the organization's own rules page.
