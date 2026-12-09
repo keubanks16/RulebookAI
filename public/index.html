@@ -117,6 +117,7 @@ a { color: inherit; }
 
 <script type="module">
 import * as BUNDLED from './sports.js';
+import { BUNDLE } from './bundle.js';
 import { SUPPORT_EMAIL, API_URL } from './config.js';
 
 // Running inside the iPhone app (Capacitor) instead of a browser.
@@ -135,9 +136,10 @@ const store = {
 };
 
 // ---------- Sports list and rules (updated without a new app build) ----------
-// The iPhone app starts with the copy bundled in the build, then downloads the current sports
-// list (/api/catalog) and each sport's rules (/api/rules/<sport>) from the server and keeps them,
-// so new rules and new sports show up without an App Store update. The website always has the newest files.
+// The iPhone app starts with the copy built into the app. When it opens it asks the server for a tiny
+// version stamp (/api/version); only if that changed does it download the sports list (/api/catalog),
+// and a sport's rules (/api/rules/<sport>) are downloaded only when that sport's stamp changed.
+// Downloads are kept, so new rules and sports show up without an App Store update. The website always has the newest files.
 let SPORTS = BUNDLED.SPORTS, ASK = BUNDLED.ASK, STATES = BUNDLED.STATES, CAT = { v: '', rules: {} };
 function useCatalog(c) {
   if (!c || !Array.isArray(c.sports) || !c.ask || typeof c.ask !== 'object' || !Array.isArray(c.states)) return false;
@@ -145,7 +147,11 @@ function useCatalog(c) {
   SPORTS = c.sports; ASK = c.ask; STATES = c.states; CAT = { v: c.v || '', rules: c.rules || {} };
   return true;
 }
-if (NATIVE) useCatalog(store.get('catalog', null));
+if (NATIVE) {
+  const saved = store.get('catalog', null);
+  // A list saved by an older build of the app is dropped; the newer built-in copy starts fresh.
+  if (!(saved && saved.bundle === (BUNDLE && BUNDLE.v) && useCatalog(saved)) && BUNDLE) CAT = { v: BUNDLE.v || '', rules: BUNDLE.rules || {} };
+}
 async function getJson(path) {
   const ctl = typeof AbortController === 'function' ? new AbortController() : null;
   const t = ctl ? setTimeout(() => ctl.abort(), 10000) : 0;
@@ -156,11 +162,13 @@ let lastCheck = 0;
 async function checkForUpdates() {
   if (!NATIVE) return;
   lastCheck = Date.now();
+  let ver; try { ver = await getJson('version'); } catch (e) { return; }
+  if (!ver || !ver.v || ver.v === CAT.v) return; // nothing new: download nothing
   let c; try { c = await getJson('catalog'); } catch (e) { return; }
   if (!c || c.v === CAT.v) return;
   const before = CAT.rules[S.sport];
   if (!useCatalog(c)) return;
-  store.set('catalog', c);
+  store.set('catalog', Object.assign({}, c, { bundle: BUNDLE && BUNDLE.v }));
   if (!SPORTS.some((x) => x.live && x.id === S.sport)) { S.sport = 'baseball'; store.set('sport', S.sport); S.lib = null; }
   if (S.lib && CAT.rules[S.sport] !== before) S.lib = null;
   fixPicks();
@@ -209,9 +217,11 @@ async function loadLib() {
   const sp = S.sport;
   let lib = null;
   if (NATIVE) {
-    // Newest rules from the server, then the last download, then the copy in the app.
+    // Use the last download or the copy in the app when it's the current version; download only when it isn't.
     const saved = store.get('rules.' + sp, null), want = CAT.rules[sp];
+    const builtIn = !!(BUNDLE && BUNDLE.rules && BUNDLE.rules[sp] && BUNDLE.rules[sp] === want);
     if (saved && okLib(saved.lib) && want && saved.v === want) lib = saved.lib;
+    else if (!want || builtIn) lib = null; // the built-in copy (loaded below) is current, or the version is unknown
     else {
       try { const d = await getJson('rules/' + encodeURIComponent(sp)); if (okLib(d.lib)) { lib = d.lib; store.set('rules.' + sp, { v: d.v, lib }); } } catch (e) { /* offline */ }
       if (!lib && saved && okLib(saved.lib)) lib = saved.lib;
@@ -251,6 +261,19 @@ function stateSelect() {
 // ---------- Views ----------
 const orgLabel = (id) => { const o = S.lib && S.lib.ORGS.find((x) => x.id === id); return (o && o.name) || (cfgAsk().orgNames || {})[id] || id.toUpperCase(); };
 const rulingOrg = (x) => x.orgName || orgLabel(x.org);
+// A rule cited in a ruling. "Verified" means the Worker matched it to a line in the rules library;
+// the library line and its official source links are shown. Anything else is the AI's own reading of the book.
+const safeLinks = (r) => (Array.isArray(r.links) ? r.links : []).filter((l) => l && /^https:\/\//.test(String(l.url || '')));
+function ruleItem(r) {
+  const links = safeLinks(r);
+  const tag = r.verified ? ' <span class="tag ok">✓ Verified</span>'
+    : r.verified === false ? ' <span class="muted small">(the AI’s reading of the book, not verified)</span>'
+    : r.fromSummary === false ? ' <span class="muted small">(from the AI’s knowledge of the book)</span>' : '';
+  return `<li><b>${esc(r.source)}</b>${tag}<div>${esc(r.text)}</div>`
+    + (r.verified && r.quote ? `<div class="small muted" style="margin-top:2px">Rules library${r.section ? ' · ' + esc(r.section) : ''}: “${esc(r.quote)}”</div>` : '')
+    + (links.length ? `<div class="small src" style="margin-top:2px">${links.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${r.verified ? 'Official source: ' : 'Look it up: '}${esc(l.t || 'Official source')} ↗</a>`).join('')}</div>` : '')
+    + '</li>';
+}
 function badge() {
   const m = S.me;
   $('#badge').innerHTML = !S.auth ? '<button class="pill" data-act="signIn">Sign in</button>'
@@ -270,7 +293,7 @@ function rulingCard(x) {
     <div><span class="lbl">What happened</span><div class="q">${esc(x.q)}</div>${x.call ? `<div class="small" style="margin-top:4px"><b>${cap(off)} ruled:</b> ${esc(x.call)}</div>` : ''}</div>
     <div class="ruling"><span class="lbl">Ruling</span><b>${esc(a.ruling || '')}</b><div class="row" style="margin-top:8px">${conf ? `<span class="tag">${conf}</span>` : ''}${ump ? `<span class="tag ${a.umpireCall === 'wrong' ? 'bad' : a.umpireCall === 'right' ? 'ok' : ''}">${ump}</span>` : ''}</div></div>
     ${a.explanation ? `<div><span class="lbl">Why</span>${esc(a.explanation)}</div>` : ''}
-    ${(a.rules || []).length ? `<div><span class="lbl">Rules that apply</span><ul class="plain">${a.rules.map((r) => `<li><b>${esc(r.source)}</b>${r.fromSummary === false ? ' <span class="muted small">(from the AI’s knowledge of the book)</span>' : ''}<div>${esc(r.text)}</div></li>`).join('')}</ul></div>` : ''}
+    ${(a.rules || []).length ? `<div><span class="lbl">Rules that apply</span><ul class="plain">${a.rules.map(ruleItem).join('')}</ul></div>` : ''}
     ${a.assumes ? `<div><span class="lbl">This assumes</span>${esc(a.assumes)}</div>` : ''}
     ${(a.questions || []).length ? `<div><span class="lbl">Would change the ruling</span><ul class="plain">${a.questions.map((q) => `<li>${esc(q)}</li>`).join('')}</ul></div>` : ''}
     ${a.askUmpire ? `<div><span class="lbl">How to ask the ${off}</span>“${esc(a.askUmpire)}”</div>` : ''}
@@ -530,7 +553,7 @@ const A = {
   },
   async share(d) {
     const x = findRuling(d.id); if (!x) return; const a = x.answer || {};
-    const text = ['Rulebook check (' + rulingOrg(x) + (x.division ? ', ' + x.division : '') + ')', 'What happened: ' + x.q, x.call ? cap(official(x.sport)) + ' ruled: ' + x.call : null, '', 'Ruling: ' + (a.ruling || ''), a.explanation || null, '', (a.rules || []).length ? 'Rules: ' + a.rules.map((r) => r.source + ': ' + r.text).join(' | ') : null, '', 'AI reading of the rules from The Rulebook AI. The officials and tournament director have the final say.'].filter((l) => l != null).join('\n');
+    const text = ['Rulebook check (' + rulingOrg(x) + (x.division ? ', ' + x.division : '') + ')', 'What happened: ' + x.q, x.call ? cap(official(x.sport)) + ' ruled: ' + x.call : null, '', 'Ruling: ' + (a.ruling || ''), a.explanation || null, '', (a.rules || []).length ? 'Rules: ' + a.rules.map((r) => r.source + ': ' + r.text + (r.verified ? ' (verified)' : '') + safeLinks(r).slice(0, 1).map((l) => ' ' + l.url).join('')).join(' | ') : null, '', 'AI reading of the rules from The Rulebook AI. The officials and tournament director have the final say.'].filter((l) => l != null).join('\n');
     try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); S.err = ''; alertNote('Copied.'); } } catch (e) { /* cancelled */ }
   },
   async del(d) {
