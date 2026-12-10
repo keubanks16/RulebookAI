@@ -84,6 +84,12 @@ jobs:
             MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD" \
             archive | { if command -v xcbeautify >/dev/null; then xcbeautify; else cat; fi; } ; exit ${PIPESTATUS[0]}
 
+      - name: Check talk to text is in the app
+        run: |
+          echo "--- registered plugins"; grep -o '"packageClassList"[^]]*]' ios/App/App/capacitor.config.json || true
+          grep -n "RulebookDictation" ios/App/CapApp-SPM/Package.swift || true
+          grep -q '"DictationPlugin"' ios/App/App/capacitor.config.json || { echo "::error::The talk-to-text plugin isn't registered in the app"; exit 1; }
+
       - name: Upload to App Store Connect
         if: github.event.inputs.upload != 'no'
         run: |

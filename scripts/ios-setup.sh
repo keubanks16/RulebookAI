@@ -27,8 +27,6 @@ setk ITSAppUsesNonExemptEncryption bool false
 setk NSMicrophoneUsageDescription string "The Rulebook AI uses the microphone so you can describe a play by talking instead of typing."
 setk NSSpeechRecognitionUsageDescription string "The Rulebook AI turns what you say into text so you can describe a play without typing."
 
-# The app's own native code (talk to text), added to the project by ios-project.rb
-cp native/ios/App/*.swift ios/App/App/
 
 # Xcode project: iPhone only, signing team
 gem list -i xcodeproj >/dev/null 2>&1 || gem install --user-install xcodeproj

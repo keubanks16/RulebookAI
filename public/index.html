@@ -422,8 +422,8 @@ const Talk = { on: null, base: '', handles: [], web: null, timer: 0, plugin: und
 const WebSpeech = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 function dictation() {
   if (Talk.plugin !== undefined) return Talk.plugin;
-  // The Dictation plugin is the app's own, registered when the screen loads, so it isn't in
-  // Capacitor.Plugins; talk to it through the native bridge directly (what @capacitor/core does).
+  // The Dictation plugin (native/dictation-plugin) is installed like any Capacitor plugin, so it's in
+  // Capacitor.Plugins; the bridge fallback is for anything unusual.
   Talk.plugin = null;
   try {
     if (NATIVE && CAP.Plugins && CAP.Plugins.Dictation) Talk.plugin = CAP.Plugins.Dictation;
