@@ -62,7 +62,7 @@ A new App Store build is only needed for changes to the app's screens or code (`
 
 ## Talk to text
 
-Each box on the Ask screen has a mic button: tap it, describe the play out loud, and the words fill in as you talk (it stops after a short pause or when you tap the red mic again). The iPhone app uses Apple's speech recognizer through the app's own small plugin (`native/ios/App/DictationPlugin.swift`, loaded by `RulebookViewController.swift`; `scripts/ios-setup.sh` copies them in and adds the microphone and speech-recognition permission messages). On the website it uses the browser's speech recognition where there is one (Chrome, Edge, Safari); the mic is hidden where there isn't.
+Each box on the Ask screen has a mic button: tap it, describe the play out loud, and the words fill in as you talk (it stops after a short pause or when you tap the red mic again). The iPhone app uses Apple's speech recognizer through the app's own small Capacitor plugin in `native/dictation-plugin` (installed from `package.json` like any plugin, so the app registers it at launch; `scripts/ios-setup.sh` adds the microphone and speech-recognition permission messages). On the website it uses the browser's speech recognition where there is one (Chrome, Edge, Safari); the mic is hidden where there isn't.
 
 ## Verified rule citations
 

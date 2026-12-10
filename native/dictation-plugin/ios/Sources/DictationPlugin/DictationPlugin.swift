@@ -1,5 +1,6 @@
 // Talk to text for the Ask screen: Apple's speech recognizer, sent to the web page as the coach
-// talks. JS: Capacitor.registerPlugin('Dictation') -> available(), start(), stop(), and the
+// talks. Installed as a local Capacitor plugin (native/dictation-plugin), so the page reaches it as
+// Capacitor.Plugins.Dictation -> available(), start(), stop(), and the
 // events "text" ({ text, final }), "error" ({ message, code }) and "stopped".
 import Foundation
 import AVFoundation

@@ -13,7 +13,8 @@
     "@capacitor/core": "^8.5.0",
     "@capacitor/ios": "^8.5.0",
     "@capgo/capacitor-updater": "^8.0.0",
-    "@capgo/native-purchases": "^8.8.0"
+    "@capgo/native-purchases": "^8.8.0",
+    "rulebook-dictation": "file:native/dictation-plugin"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.5.0"

@@ -1,0 +1,7 @@
+{
+  "name": "rulebook-dictation",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The Rulebook AI's talk-to-text plugin (Apple speech recognition) for the iPhone app",
+  "capacitor": { "ios": { "src": "ios" } }
+}
