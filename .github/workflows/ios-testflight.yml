@@ -84,6 +84,17 @@ jobs:
             MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD" \
             archive | { if command -v xcbeautify >/dev/null; then xcbeautify; else cat; fi; } ; exit ${PIPESTATUS[0]}
 
+      - name: Check the app's own native pieces are in the build
+        run: |
+          APP="$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app"
+          echo "--- storyboard view controller"; grep -o '<viewController[^>]*>' ios/App/App/Base.lproj/Main.storyboard || true
+          echo "--- project file refs"; grep -n "DictationPlugin\|RulebookViewController" ios/App/App.xcodeproj/project.pbxproj | head || true
+          echo "--- Info.plist permissions"; /usr/libexec/PlistBuddy -c 'Print :NSMicrophoneUsageDescription' -c 'Print :NSSpeechRecognitionUsageDescription' "$APP/Info.plist" || true
+          echo "--- classes in the app binary"; nm -gU "$APP/App" 2>/dev/null | grep -i "dictation\|RulebookViewController" | head || true
+          strings "$APP/App" | grep -i "DictationPlugin\|RulebookViewController" | head || true
+          echo "--- storyboard in the app"; find "$APP" -name '*.storyboardc' -exec sh -c 'strings -a "$1"/*.nib 2>/dev/null | grep -i "RulebookViewController\|CAPBridgeViewController"' _ {} \; || true
+          strings "$APP/App" | grep -q DictationPlugin || { echo "::error::The talk-to-text plugin is not in the app"; exit 1; }
+
       - name: Upload to App Store Connect
         if: github.event.inputs.upload != 'no'
         run: |
