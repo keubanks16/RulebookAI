@@ -1,7 +1,8 @@
 // Talk to text for the Ask screen: Apple's speech recognizer, sent to the web page as the coach
 // talks. Installed as a local Capacitor plugin (native/dictation-plugin), so the page reaches it as
 // Capacitor.Plugins.Dictation -> available(), start(), stop(), and the
-// events "text" ({ text, final }), "error" ({ message, code }) and "stopped".
+// events "text" ({ text, final }), "level" ({ level }: how loud the mic is), "error" ({ message, code })
+// and "stopped".
 import Foundation
 import AVFoundation
 import Speech
@@ -17,7 +18,10 @@ public class DictationPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "stop", returnType: CAPPluginReturnPromise),
     ]
 
-    private let engine = AVAudioEngine()
+    // A fresh audio engine for each start, made after the audio session is set to record, so the
+    // microphone input is created with a recording route (a reused engine can hear only silence).
+    private var engine = AVAudioEngine()
+    private var lastLevel = Date.distantPast
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
     private var recognizer: SFSpeechRecognizer?
@@ -76,19 +80,32 @@ public class DictationPlugin: CAPPlugin, CAPBridgedPlugin {
         // input is created with a recording format (otherwise it can deliver no sound at all).
         let audio = AVAudioSession.sharedInstance()
         savedCategory = audio.category; savedMode = audio.mode; savedOptions = audio.categoryOptions
-        try audio.setCategory(.playAndRecord, mode: .measurement, options: [.duckOthers, .defaultToSpeaker, .allowBluetooth])
+        try audio.setCategory(.playAndRecord, mode: .default, options: [.duckOthers, .defaultToSpeaker])
         try audio.setActive(true, options: .notifyOthersOnDeactivation)
+        guard audio.isInputAvailable else {
+            throw NSError(domain: "Dictation", code: 3, userInfo: [NSLocalizedDescriptionKey: "No microphone is available"])
+        }
+        engine = AVAudioEngine()
 
         let req = SFSpeechAudioBufferRecognitionRequest()
         req.shouldReportPartialResults = true
+        req.taskHint = .dictation
         request = req
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else {
             throw NSError(domain: "Dictation", code: 2, userInfo: [NSLocalizedDescriptionKey: "No microphone input"])
         }
-        input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
+        input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
             req.append(buffer)
+            // About 4 times a second, tell the page how loud the mic is (so it can show it's hearing sound).
+            guard let self = self, let ch = buffer.floatChannelData?[0], buffer.frameLength > 0 else { return }
+            let now = Date()
+            if now.timeIntervalSince(self.lastLevel) < 0.25 { return }
+            self.lastLevel = now
+            var peak: Float = 0
+            for i in 0..<Int(buffer.frameLength) { peak = max(peak, abs(ch[i])) }
+            DispatchQueue.main.async { self.notifyListeners("level", data: ["level": peak]) }
         }
         tapOn = true
         engine.prepare()
