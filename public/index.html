@@ -482,7 +482,7 @@ function talkStop() {
 async function talkStart(k) {
   if (Talk.on === k) { Talk.status = 'Finishing…'; talkUi(); talkStop(); return; } // tapped the red mic: keep listening for the last words
   if (Talk.on) { talkStop(); talkDone(false); }
-  Talk.on = k; Talk.base = S.form[k] || ''; Talk.id++; Talk.heard = 0; Talk.note = ''; Talk.status = 'Starting the mic…';
+  Talk.on = k; Talk.base = S.form[k] || ''; Talk.id++; Talk.heard = 0; Talk.loud = null; Talk.note = ''; Talk.status = 'Starting the mic…';
   const el = document.activeElement; if (el && el.blur) el.blur(); // keep the keyboard out of the way
   talkUi();
   if (NATIVE) {
@@ -493,7 +493,19 @@ async function talkStart(k) {
       Talk.handles = [
         P.addListener('text', (d) => { if (Talk.on === k && Talk.id === id) talkPut(d && d.text); }),
         P.addListener('error', (d) => { err = String((d && d.message) || ''); }),
-        P.addListener('stopped', () => { if (Talk.on === k && Talk.id === id) talkDone(!Talk.heard && err ? 'Talk to text stopped: ' + err : ''); }),
+        P.addListener('level', (d) => {
+          if (Talk.on !== k || Talk.id !== id) return;
+          const lv = Number(d && d.level) || 0;
+          Talk.loud = Math.max(Talk.loud || 0, lv);
+          if (lv > 0.03 && !Talk.heard) { Talk.status = 'Hearing you…'; talkUi(); clearTimeout(Talk.timer); Talk.timer = setTimeout(talkStop, 5000); }
+        }),
+        P.addListener('stopped', () => {
+          if (Talk.on !== k || Talk.id !== id) return;
+          const why = Talk.heard ? '' : Talk.loud === 0 ? 'The mic isn’t picking up any sound. Check that nothing else is using the mic (a call, another app, or AirPods out of your ears), then try again.'
+            : Talk.loud > 0 && Talk.loud < 0.02 ? 'The mic is very quiet. Hold the phone closer and talk right after tapping the mic.'
+            : err ? 'Didn’t catch any words (' + err + '). Try again and talk right after tapping the mic.' : '';
+          talkDone(why);
+        }),
       ];
       Talk.handles.forEach((h) => Promise.resolve(h).catch(() => {}));
       // The first time, iPhone asks for permission here, so allow time for that.
