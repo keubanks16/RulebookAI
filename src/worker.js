@@ -48,9 +48,34 @@ const MAX_Q = 2000, MAX_CALL = 500, MAX_TOKENS = 3000, HISTORY = 60;
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const num = (v, d) => { const n = parseInt(v, 10); return Number.isFinite(n) && n >= 0 ? n : d; };
 
+// ---------- therulebookai.app -> the App Store ----------
+const STORE_HOSTS = ['therulebookai.app', 'www.therulebookai.app'];
+// The app's App Store ID (App Store Connect -> App Information -> Apple ID). Until it's filled in,
+// the address is looked up from the bundle ID once the app is live.
+const APP_STORE_ID = '';
+const BUNDLE_ID = 'com.kollinmeubanks.rulebookai';
+let storeUrl = null, storeChecked = 0;
+async function appStoreRedirect() {
+  if (APP_STORE_ID) storeUrl = 'https://apps.apple.com/us/app/id' + APP_STORE_ID;
+  else if (!storeUrl && Date.now() - storeChecked > 3600000) {
+    storeChecked = Date.now();
+    try {
+      const r = await fetch('https://itunes.apple.com/lookup?country=us&bundleId=' + BUNDLE_ID);
+      const d = await r.json();
+      const u = d && d.results && d.results[0] && d.results[0].trackViewUrl;
+      if (u && /^https:\/\/apps\.apple\.com\//.test(u)) storeUrl = u.split('?')[0];
+    } catch (e) { /* try again later */ }
+  }
+  if (storeUrl) return new Response(null, { status: 302, headers: { location: storeUrl, 'cache-control': 'public, max-age=300' } });
+  // Not on the App Store yet.
+  return new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The Rulebook AI</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0B1B33;color:#fff;font:600 20px system-ui,sans-serif;text-align:center;padding:24px"><div><div style="font-size:40px">📖</div><p>The Rulebook AI is coming soon to the App Store.</p></div>', { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    // therulebookai.app only sends people to the app on the App Store.
+    if (STORE_HOSTS.includes(url.hostname.toLowerCase())) return appStoreRedirect();
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     // The iPhone app loads from capacitor://localhost and calls this API across origins.
     const origin = request.headers.get('origin') || '';
