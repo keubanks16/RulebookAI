@@ -52,7 +52,7 @@ const num = (v, d) => { const n = parseInt(v, 10); return Number.isFinite(n) && 
 const STORE_HOSTS = ['therulebookai.app', 'www.therulebookai.app'];
 // The app's App Store ID (App Store Connect -> App Information -> Apple ID). Until it's filled in,
 // the address is looked up from the bundle ID once the app is live.
-const APP_STORE_ID = '';
+const APP_STORE_ID = '6841750833';
 const BUNDLE_ID = 'com.kollinmeubanks.rulebookai';
 let storeUrl = null, storeChecked = 0;
 async function appStoreRedirect() {
