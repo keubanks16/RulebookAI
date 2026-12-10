@@ -430,7 +430,7 @@ function dictation() {
     else if (NATIVE && typeof CAP.nativePromise === 'function' && typeof CAP.nativeCallback === 'function') {
       const call = (m, o) => CAP.nativePromise('Dictation', m, o || {});
       Talk.plugin = {
-        available: () => call('available'), start: () => call('start'), stop: () => call('stop'),
+        available: () => call('available'), start: (o) => call('start', o), stop: () => call('stop'),
         addListener: async (eventName, cb) => {
           const callbackId = CAP.nativeCallback('Dictation', 'addListener', { eventName }, cb);
           return { remove: () => call('removeListener', { callbackId, eventName }).catch(() => {}) };
@@ -468,7 +468,7 @@ function talkDone(why) {
   clearTimeout(Talk.timer);
   Talk.note = why === false ? '' : why || (Talk.on && !Talk.heard ? 'Didn’t catch any words. Tap the mic and start talking right away, or check Settings → The Rulebook AI → Microphone and Speech Recognition.' : '');
   if (Talk.note) setTimeout(() => { if (!Talk.on && Talk.note) { Talk.note = ''; talkUi(); } }, 9000);
-  Talk.handles.forEach((h) => { try { h.remove(); } catch (e) { /* gone */ } });
+  Talk.handles.forEach((h) => { Promise.resolve(h).then((x) => x && x.remove && x.remove()).catch(() => {}); });
   Talk.handles = []; Talk.web = null; Talk.on = null;
   talkUi();
 }
@@ -476,7 +476,7 @@ function talkStop() {
   if (!Talk.on) return;
   if (Talk.web) { try { Talk.web.stop(); } catch (e) { talkDone(); } return; }
   const P = dictation();
-  if (P) P.stop().catch(() => talkDone()); else talkDone();
+  if (P) Promise.resolve(P.stop({})).catch(() => talkDone()); else talkDone();
   const id = Talk.id; setTimeout(() => { if (Talk.on && Talk.id === id) talkDone(); }, 2500); // in case the final result never comes
 }
 async function talkStart(k) {
@@ -489,12 +489,19 @@ async function talkStart(k) {
     const P = dictation(), id = Talk.id;
     let err = '';
     try {
+      // Don't wait on addListener: on the iPhone its promise may only settle when an event arrives.
       Talk.handles = [
-        await P.addListener('text', (d) => { if (Talk.on === k && Talk.id === id) talkPut(d && d.text); }),
-        await P.addListener('error', (d) => { err = String((d && d.message) || ''); }),
-        await P.addListener('stopped', () => { if (Talk.on === k && Talk.id === id) talkDone(!Talk.heard && err ? 'Talk to text stopped: ' + err : ''); }),
+        P.addListener('text', (d) => { if (Talk.on === k && Talk.id === id) talkPut(d && d.text); }),
+        P.addListener('error', (d) => { err = String((d && d.message) || ''); }),
+        P.addListener('stopped', () => { if (Talk.on === k && Talk.id === id) talkDone(!Talk.heard && err ? 'Talk to text stopped: ' + err : ''); }),
       ];
-      await P.start();
+      Talk.handles.forEach((h) => Promise.resolve(h).catch(() => {}));
+      // The first time, iPhone asks for permission here, so allow time for that.
+      const answered = await Promise.race([P.start({}).then(() => true), new Promise((r) => setTimeout(() => r(false), 30000))]);
+      if (!answered) {
+        talkDone('The app’s microphone part didn’t answer (' + [CAP.Plugins && CAP.Plugins.Dictation ? 'plugin' : 'bridge', typeof CAP.nativePromise].join(', ') + '). Close the app and open it again, then try once more.');
+        return;
+      }
       // The mic is on now (after any permission questions): start the no-words timer from here.
       if (Talk.on === k && Talk.id === id) { Talk.status = 'Listening… say the play, then tap the red mic.'; talkUi(); clearTimeout(Talk.timer); Talk.timer = setTimeout(talkStop, 10000); }
     } catch (e) {
