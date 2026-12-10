@@ -4,6 +4,9 @@
   "compatibility_date": "2026-10-01",
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true },
   "d1_databases": [{ "binding": "DB", "database_name": "rulebook-ai", "database_id": "ebb69534-cc76-440d-8852-64bb062fb502" }],
+  // Keep the workers.dev address on: the app, website and API use it. (With routes listed,
+  // a deploy turns it off unless this is set.)
+  "workers_dev": true,
   "routes": [
     { "pattern": "therulebookai.app", "custom_domain": true },
     { "pattern": "www.therulebookai.app", "custom_domain": true }
