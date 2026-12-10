@@ -46,6 +46,10 @@ A rules entry with `state: 'TX'` (in `public/rules/<sport>.js`) shows under that
 
 Softball (`public/rules/softball.js`, `src/sports/softball.js`) only ever uses softball rule books.
 
+## therulebookai.app
+
+The domain only sends people to the app on the App Store (302 redirect, `appStoreRedirect` in `src/worker.js`; attached as custom domains in `wrangler.jsonc`). Set `APP_STORE_ID` to the app's Apple ID to skip the lookup; until the app is live it shows a short "coming soon to the App Store" page. The app, website and API stay on rulebookai.kollinmeubanks.workers.dev.
+
 ## Live updates (the whole iPhone app, like The Sports Hub)
 
 The iPhone app updates its own screens and code from the website, so most changes don't need a new App Store build. Every push to `main` redeploys the Worker, which serves the app's files as a zip (`/api/app/latest.json` and `/api/app/bundle-<version>.zip`, built from `APP_FILES` in `src/app-files.js`). When the app opens or comes back it asks for `latest.json` (a few bytes); only if the version differs from the one it's running does it download the zip in the background, and it switches to it when it's put away or next opened. A bundle that fails to start is rolled back automatically. Account → App version shows what's running and has a Check for updates button.
